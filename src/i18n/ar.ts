@@ -1387,7 +1387,6 @@ export const ar: TranslationDict = {
   "demo.sampleDataDetail": "جاهزة للاستكشاف",
   "demo.flexibleDetail": "بالطريقة التي تناسبك",
   "demo.firmSpecificDetail": "وفق احتياجات مكتبك",
-  "demo.maybeLater": "ربما لاحقًا",
   "demo.explore": "استكشف النسخة التجريبية",
   "demo.previewTitle": "صباح الخير",
   "demo.previewSubtitle": "إليك مستجدات اليوم.",

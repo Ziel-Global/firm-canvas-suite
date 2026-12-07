@@ -47,14 +47,14 @@ export function DemoWelcomeDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="max-h-[84dvh] overflow-y-auto border-black/[0.12] bg-[#e5e5e2] p-0 text-[#171819] shadow-[0_40px_120px_-28px_rgba(0,0,0,0.75)] sm:max-w-3xl sm:rounded-[22px] [&>button:first-of-type]:right-4 [&>button:first-of-type]:top-4 [&>button:first-of-type]:z-20 [&>button:first-of-type]:flex [&>button:first-of-type]:size-8 [&>button:first-of-type]:items-center [&>button:first-of-type]:justify-center [&>button:first-of-type]:rounded-full [&>button:first-of-type]:bg-black/[0.06] [&>button:first-of-type]:text-black/55 [&>button:first-of-type]:opacity-100 [&>button:first-of-type]:transition [&>button:first-of-type]:hover:bg-black/[0.11] [&>button:first-of-type]:hover:text-black">
+      <DialogContent className="max-h-[84dvh] overflow-y-auto border-black/[0.12] bg-[#e5e5e2] p-0 text-[#171819] shadow-[0_40px_120px_-28px_rgba(0,0,0,0.75)] sm:max-w-3xl sm:rounded-[22px] [&>button:first-of-type]:right-4 [&>button:first-of-type]:top-4 [&>button:first-of-type]:z-20 [&>button:first-of-type]:flex [&>button:first-of-type]:size-8 [&>button:first-of-type]:items-center [&>button:first-of-type]:justify-center [&>button:first-of-type]:rounded-full [&>button:first-of-type]:bg-white/[0.08] [&>button:first-of-type]:text-white/75 [&>button:first-of-type]:opacity-100 [&>button:first-of-type]:transition [&>button:first-of-type]:hover:bg-white/[0.16] [&>button:first-of-type]:hover:text-white">
         <div className="grid min-h-[430px] md:grid-cols-[1.08fr_0.92fr]">
           <section className="flex flex-col px-5 pb-5 pt-5 sm:px-7 sm:pb-7 sm:pt-7 lg:px-8">
             <div className="mb-7 flex items-center gap-3 sm:mb-8">
               <img
                 src="/favicon.png"
                 alt=""
-                className="size-10 rounded-full ring-1 ring-black/10"
+                className="size-10 rounded-full brightness-0 ring-1 ring-black/10"
               />
               <span className="text-lg font-semibold tracking-tight text-[#171819]">Verdio</span>
             </div>
@@ -80,22 +80,14 @@ export function DemoWelcomeDialog() {
               </div>
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="mt-6 flex items-center">
               <Button
-                autoFocus
                 onClick={() => setOpen(false)}
                 className="h-10 rounded-full bg-[#171819] px-4 text-sm font-semibold text-[#f2f2f0] shadow-[0_8px_28px_-14px_rgba(0,0,0,0.55)] transition hover:bg-black"
               >
                 {t("demo.explore")}
                 <ArrowRight className="size-4 rtl:rotate-180" />
               </Button>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="rounded-full px-2 py-2 text-sm font-medium text-black/55 transition hover:text-black"
-              >
-                {t("demo.maybeLater")}
-              </button>
             </div>
           </section>
 
@@ -132,7 +124,7 @@ function DemoPreview({ t }: { t: (key: "demo.previewTitle" | "demo.previewSubtit
         <div className="grid min-h-[270px] grid-cols-[76px_1fr] overflow-hidden rounded-xl border border-white/[0.07] bg-[#121315]">
           <div className="border-e border-white/[0.06] bg-white/[0.018] p-2.5">
             <div className="mb-6 flex items-center gap-1 text-[9px] font-semibold text-white/80">
-              <img src="/favicon.png" alt="" className="size-5 rounded-full" />
+              <img src="/favicon.png" alt="" className="size-5 rounded-full brightness-0" />
               Verdio
             </div>
             <div className="space-y-3 text-[8px] text-white/40">
