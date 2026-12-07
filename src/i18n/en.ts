@@ -1370,6 +1370,12 @@ export const en = {
   "caseDocuments.restoreError": "Restore failed.",
   "caseDocuments.selectForAccess": "Select a document in Document list first, then open Access.",
   "caseDocuments.selectForVersions": "Select a document in Document list first, then open Version history.",
+  "notifications.title": "Notifications",
+  "notifications.markAllRead": "Mark all as read",
+  "notifications.empty": "No notifications yet.",
+  "notifications.overdueTitle": "Overdue",
+  "notifications.atRiskTitle": "At risk",
+  "notifications.stagePastDeadline": "Stage “{stage}” is {days} days past its deadline on {matter}.",
 } as const;
 
 export type TranslationKey = keyof typeof en;

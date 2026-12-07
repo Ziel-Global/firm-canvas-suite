@@ -1372,4 +1372,10 @@ export const ar: TranslationDict = {
   "caseDocuments.restoreError": "تعذّرت الاستعادة.",
   "caseDocuments.selectForAccess": "اختر مستندًا من قائمة المستندات أولًا، ثم افتح الصلاحيات.",
   "caseDocuments.selectForVersions": "اختر مستندًا من قائمة المستندات أولًا، ثم افتح سجل الإصدارات.",
+  "notifications.title": "الإشعارات",
+  "notifications.markAllRead": "تحديد الكل كمقروء",
+  "notifications.empty": "لا توجد إشعارات حتى الآن.",
+  "notifications.overdueTitle": "متأخرة",
+  "notifications.atRiskTitle": "معرّضة للخطر",
+  "notifications.stagePastDeadline": "تجاوزت المرحلة «{stage}» موعدها النهائي بـ {days} يومًا في قضية {matter}.",
 };

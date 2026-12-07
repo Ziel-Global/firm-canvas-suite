@@ -14,10 +14,32 @@ import { getMyNotifications, markNotificationRead, markAllNotificationsRead } fr
 import { cn } from "@/lib/utils";
 import { PremiumLoader } from "@/components/premium-loader";
 import { InlineLoaderSkeleton } from "@/components/loading-skeletons";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag } from "@/i18n";
+
+function localizeNotification(title: string, body: string, locale: "en" | "ar", t: (key: "notifications.overdueTitle" | "notifications.atRiskTitle" | "notifications.stagePastDeadline", params?: Record<string, string | number>) => string) {
+  if (locale !== "ar") return { title, body };
+
+  const localizedTitle = title.replace(/^(Overdue|At risk):\s*/, (prefix, kind: string) =>
+    `${t(kind === "Overdue" ? "notifications.overdueTitle" : "notifications.atRiskTitle")}: `,
+  );
+  const match = body.match(/^Stage "(.+)" is (\d+) days? past its deadline on (.+)\.$/);
+  if (!match) return { title: localizedTitle, body };
+
+  return {
+    title: localizedTitle,
+    body: t("notifications.stagePastDeadline", {
+      stage: match[1],
+      days: new Intl.NumberFormat(localeTag[locale]).format(Number(match[2])),
+      matter: match[3],
+    }),
+  };
+}
 
 export function NotificationsDropdown() {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
+  const { t, locale } = useLocale();
   
   const fetchNotifications = useServerFn(getMyNotifications);
   const markReadFn = useServerFn(markNotificationRead);
@@ -50,7 +72,7 @@ export function NotificationsDropdown() {
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label="Notifications"
+          aria-label={t("notifications.title")}
           className={cn(
             "relative flex size-9 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-muted-foreground",
             "transition-colors hover:border-white/15 hover:bg-white/[0.07] hover:text-foreground",
@@ -69,7 +91,7 @@ export function NotificationsDropdown() {
         sideOffset={8}
       >
         <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
-          <h3 className="text-sm font-semibold tracking-tight">Notifications</h3>
+          <h3 className="text-sm font-semibold tracking-tight">{t("notifications.title")}</h3>
           {unreadCount > 0 && (
             <Button
               variant="ghost"
@@ -78,7 +100,7 @@ export function NotificationsDropdown() {
               onClick={() => markAllAsRead.mutate()}
               disabled={markAllAsRead.isPending}
             >
-              Mark all as read
+              {t("notifications.markAllRead")}
             </Button>
           )}
         </div>
@@ -92,10 +114,13 @@ export function NotificationsDropdown() {
             </div>
           ) : !notifications || notifications.length === 0 ? (
             <div className="p-4 text-center text-sm text-muted-foreground">
-              No notifications yet.
+              {t("notifications.empty")}
             </div>
           ) : (
-            notifications.map((n) => (
+            notifications.map((n) => {
+              const localized = localizeNotification(n.title, n.body, locale, t);
+              const createdAt = new Date(n.created_at);
+              return (
               <div 
                 key={n.id} 
                 className={cn(
@@ -111,21 +136,22 @@ export function NotificationsDropdown() {
                 <div className="flex items-start justify-between gap-2">
                   {n.link ? (
                     <Link to={n.link} className="font-medium text-foreground hover:underline">
-                      {n.title}
+                      {localized.title}
                     </Link>
                   ) : (
-                    <span className="font-medium text-foreground">{n.title}</span>
+                    <span className="font-medium text-foreground">{localized.title}</span>
                   )}
                   {!n.is_read && (
                     <div className="mt-1 size-1.5 shrink-0 rounded-full bg-priority-high" />
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground">{n.body}</p>
+                <p className="text-xs text-muted-foreground">{localized.body}</p>
                 <span className="text-[10px] text-muted-foreground/60 mt-0.5">
-                  {new Date(n.created_at).toLocaleDateString()} {new Date(n.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                  {createdAt.toLocaleDateString(localeTag[locale])} {createdAt.toLocaleTimeString(localeTag[locale], {hour: '2-digit', minute:'2-digit'})}
                 </span>
               </div>
-            ))
+              );
+            })
           )}
         </div>
       </PopoverContent>
