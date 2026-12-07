@@ -19,6 +19,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag, type TranslationKey } from "@/i18n";
 
 export const Route = createFileRoute("/ai-lab")({
   head: () => ({
@@ -43,57 +45,58 @@ type AIJobKind =
 
 const TABS: {
   id: AIJobKind;
-  label: string;
-  description: string;
+  labelKey: TranslationKey;
+  descriptionKey: TranslationKey;
   icon: typeof FileText;
-  placeholder: string;
+  placeholderKey: TranslationKey;
 }[] = [
   {
     id: "summarise",
-    label: "Summarise",
-    description: "Condense long documents",
+    labelKey: "aiLab.tool.summarise",
+    descriptionKey: "aiLab.tool.summariseDescription",
     icon: FileText,
-    placeholder: "Paste document text to summarise…",
+    placeholderKey: "aiLab.placeholder.summarise",
   },
   {
     id: "proofread",
-    label: "Proofread",
-    description: "Grammar and tone check",
+    labelKey: "aiLab.tool.proofread",
+    descriptionKey: "aiLab.tool.proofreadDescription",
     icon: Sparkles,
-    placeholder: "Paste text to check for grammar and tone…",
+    placeholderKey: "aiLab.placeholder.proofread",
   },
   {
     id: "risk_scan",
-    label: "Risk scan",
-    description: "Clauses and liabilities",
+    labelKey: "aiLab.tool.riskScan",
+    descriptionKey: "aiLab.tool.riskScanDescription",
     icon: ShieldAlert,
-    placeholder:
-      "Paste legal text to scan for missing clauses and liabilities…",
+    placeholderKey: "aiLab.placeholder.riskScan",
   },
   {
     id: "draft",
-    label: "Draft",
-    description: "Generate clauses",
+    labelKey: "aiLab.tool.draft",
+    descriptionKey: "aiLab.tool.draftDescription",
     icon: Bot,
-    placeholder: "Describe the document or clause you want to generate…",
+    placeholderKey: "aiLab.placeholder.draft",
   },
   {
     id: "search",
-    label: "Search",
-    description: "Semantic retrieval",
+    labelKey: "aiLab.tool.search",
+    descriptionKey: "aiLab.tool.searchDescription",
     icon: Search,
-    placeholder: "Enter semantic search query…",
+    placeholderKey: "aiLab.placeholder.search",
   },
   {
     id: "transcribe",
-    label: "Transcribe",
-    description: "Audio to text",
+    labelKey: "aiLab.tool.transcribe",
+    descriptionKey: "aiLab.tool.transcribeDescription",
     icon: Mic,
-    placeholder: "Provide audio URL or base64 (mocked)…",
+    placeholderKey: "aiLab.placeholder.transcribe",
   },
 ];
 
 function AILabPage() {
+  const { t, locale } = useLocale();
+  const tag = localeTag[locale];
   const { role } = useAuth();
   const isSuperAdmin = role === "super_admin";
 
@@ -111,10 +114,10 @@ function AILabPage() {
     return (
       <main className="dashboard-shell px-3 py-4 sm:px-5 sm:py-6 md:px-7 lg:px-8 xl:px-10">
         <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-          AI Lab
+          {t("nav.aiLab")}
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Only Super Admins can access the AI Lab.
+          {t("aiLab.permission")}
         </p>
       </main>
     );
@@ -124,7 +127,7 @@ function AILabPage() {
 
   const handleRunAI = async () => {
     if (!inputText.trim()) {
-      toast.error("Please provide input text.");
+      toast.error(t("aiLab.inputRequired"));
       return;
     }
 
@@ -143,18 +146,21 @@ function AILabPage() {
       ) {
         setOutput({
           error:
-            "Edge Function Blocked: AI operations are strictly sandboxed. The AI is restricted from approving documents, communicating with clients, making scheduling commitments, or accessing billing data.",
+            t("aiLab.blockedMessage"),
         });
-        toast.error("AI execution blocked by safety limits.");
+        toast.error(t("aiLab.blockedToast"));
         return;
       }
 
       setOutput({
         success: true,
         kind: activeTab,
-        result: `[Mock AI Output for ${activeTab.toUpperCase()}]\n\nProcessed input of ${inputText.length} characters successfully. This represents the structured JSON output that the ai-jobs edge function would save and return.`,
+        result: t("aiLab.mockOutput", {
+          kind: t(active.labelKey),
+          count: inputText.length,
+        }),
       });
-      toast.success("AI job completed");
+      toast.success(t("aiLab.completed"));
     }, 1500);
   };
 
@@ -166,20 +172,18 @@ function AILabPage() {
             <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1">
               <FlaskConical className="size-3 text-muted-foreground" />
               <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                Firm · Sandboxed runtime
+                {t("aiLab.eyebrow")}
               </span>
             </div>
             <h1 className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-[2rem]">
-              AI Lab
+              {t("nav.aiLab")}
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Simulated console for the{" "}
+              {t("aiLab.descriptionStart")}{" "}
               <code className="rounded-md border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[11px] text-foreground/85">
                 ai-run
               </code>{" "}
-              Edge Function. Assists, flags, summarises, and drafts — never
-              approves, never emails clients, never writes records, never
-              touches billing.
+              {t("aiLab.descriptionEnd")}
             </p>
           </div>
 
@@ -189,10 +193,10 @@ function AILabPage() {
             </div>
             <div>
               <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                Safety
+                {t("aiLab.safety")}
               </p>
               <p className="mt-0.5 text-sm font-medium text-foreground">
-                Hard sandbox enforced
+                {t("aiLab.hardSandbox")}
               </p>
             </div>
           </div>
@@ -207,7 +211,7 @@ function AILabPage() {
             />
             <div className="px-3 pb-2 pt-3">
               <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                Capabilities
+                {t("aiLab.capabilities")}
               </p>
             </div>
             <nav className="flex flex-col gap-1 p-1">
@@ -224,7 +228,7 @@ function AILabPage() {
                       setInputText("");
                     }}
                     className={cn(
-                      "flex items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors",
+                      "flex items-start gap-3 rounded-xl px-3 py-2.5 text-start transition-colors",
                       selected
                         ? "bg-white/[0.1] text-foreground shadow-sm"
                         : "text-muted-foreground hover:bg-white/[0.04] hover:text-foreground",
@@ -242,10 +246,10 @@ function AILabPage() {
                     </span>
                     <span className="min-w-0">
                       <span className="block text-sm font-medium tracking-tight">
-                        {tab.label}
+                        {t(tab.labelKey)}
                       </span>
                       <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                        {tab.description}
+                        {t(tab.descriptionKey)}
                       </span>
                     </span>
                   </button>
@@ -269,10 +273,10 @@ function AILabPage() {
                   </div>
                   <div>
                     <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                      Input payload
+                      {t("aiLab.inputPayload")}
                     </p>
                     <p className="mt-0.5 text-sm font-semibold tracking-tight text-foreground">
-                      {active.label}
+                      {t(active.labelKey)}
                     </p>
                   </div>
                 </div>
@@ -284,7 +288,7 @@ function AILabPage() {
               <div className="flex flex-1 flex-col gap-4 p-5">
                 <Textarea
                   className="min-h-[240px] flex-1 resize-none border-white/[0.08] bg-[#141518] font-mono text-sm leading-relaxed focus-visible:ring-white/10"
-                  placeholder={active.placeholder}
+                  placeholder={t(active.placeholderKey)}
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
                 />
@@ -292,12 +296,12 @@ function AILabPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-4">
                   <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1.5 text-[11px] font-medium text-amber-200/90">
                     <ShieldAlert className="size-3.5" />
-                    Strict sandboxing enforced
+                    {t("aiLab.strictSandbox")}
                   </div>
 
                   <div className="flex items-center gap-3">
                     <span className="text-[11px] tabular-nums text-muted-foreground">
-                      {inputText.length.toLocaleString()} chars
+                      {t("aiLab.characters", { count: inputText.length.toLocaleString(tag) })}
                     </span>
                     <Button
                       onClick={handleRunAI}
@@ -307,7 +311,7 @@ function AILabPage() {
                       {isProcessing ? (
                         <Loader2 className="size-4 animate-spin" />
                       ) : null}
-                      {isProcessing ? "Running…" : "Run AI job"}
+                      {isProcessing ? t("aiLab.running") : t("aiLab.runJob")}
                     </Button>
                   </div>
                 </div>
@@ -335,8 +339,8 @@ function AILabPage() {
                       )}
                     >
                       {output.error
-                        ? "Execution blocked"
-                        : "Edge function output"}
+                        ? t("aiLab.executionBlocked")
+                        : t("aiLab.output")}
                     </p>
                   </div>
                   {output.kind ? (
