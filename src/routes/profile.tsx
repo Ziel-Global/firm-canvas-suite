@@ -97,6 +97,7 @@ function ProfilePage() {
   });
 
   const [fullName, setFullName] = useState("");
+  const [fullNameArabic, setFullNameArabic] = useState("");
   const [phone, setPhone] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -104,6 +105,7 @@ function ProfilePage() {
   useEffect(() => {
     if (!data) return;
     setFullName(data.fullName ?? "");
+    setFullNameArabic(data.fullNameArabic ?? "");
     setPhone(data.phone ?? "");
   }, [data]);
 
@@ -112,6 +114,7 @@ function ProfilePage() {
       saveProfile({
         data: {
           fullName: fullName.trim(),
+          fullNameArabic: fullNameArabic.trim(),
           phone: phone.trim(),
         },
       }),
@@ -147,6 +150,7 @@ function ProfilePage() {
   const dirty =
     data != null &&
     (fullName.trim() !== (data.fullName ?? "").trim() ||
+      fullNameArabic.trim() !== (data.fullNameArabic ?? "").trim() ||
       phone.trim() !== (data.phone ?? "").trim());
 
   if (isLoading) {
@@ -179,7 +183,7 @@ function ProfilePage() {
   }
 
   const mark = monogram(data.fullName, data.email);
-  const displayName = data.fullName?.trim() || t("profile.unnamedUser");
+  const displayName = (locale === "ar" ? data.fullNameArabic : data.fullName)?.trim() || t("profile.unnamedUser");
 
   return (
     <main className="profile-page dashboard-shell min-h-[calc(100dvh-3.5rem)] px-3 py-4 sm:px-5 sm:py-6 md:px-7 lg:px-8 xl:px-10">
@@ -278,12 +282,21 @@ function ProfilePage() {
           >
             <Field
               id="profile-name"
-              label={t("profile.fullName")}
+              label={t("profile.fullNameEnglish")}
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder={t("profile.fullNamePlaceholder")}
               required
               autoComplete="name"
+            />
+            <Field
+              id="profile-name-arabic"
+              label={t("profile.fullNameArabic")}
+              value={fullNameArabic}
+              onChange={(e) => setFullNameArabic(e.target.value)}
+              placeholder="الاسم الكامل"
+              required
+              autoComplete="off"
             />
 
             <div className="grid gap-5 sm:grid-cols-2">
@@ -323,6 +336,7 @@ function ProfilePage() {
                   disabled={profileMutation.isPending}
                   onClick={() => {
                     setFullName(data.fullName ?? "");
+                    setFullNameArabic(data.fullNameArabic ?? "");
                     setPhone(data.phone ?? "");
                   }}
                 >

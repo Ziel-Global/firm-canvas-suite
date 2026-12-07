@@ -6,6 +6,7 @@ import { CREATE_USER_ROLES } from "@/lib/roles";
 
 const createUserSchema = z.object({
   fullName: z.string().trim().min(1, "Full name is required").max(120),
+  fullNameArabic: z.string().trim().min(1, "Arabic full name is required").max(120),
   email: z.string().trim().email("A valid email is required").max(255),
   password: z.string().min(6, "Password must be at least 6 characters"),
   // Staff only — clients are portal accounts, not internal users.
@@ -59,6 +60,7 @@ export const createUser = createServerFn({ method: "POST" })
     const { error: profileError } = await supabaseAdmin.from("profiles").insert({
       id: newUserId,
       full_name: data.fullName,
+      full_name_ar: data.fullNameArabic,
       role: data.role,
       phone: data.phone ? data.phone : null,
       is_active: true,
@@ -100,6 +102,7 @@ export const createUser = createServerFn({ method: "POST" })
       detail: {
         email: data.email,
         full_name: data.fullName,
+        full_name_ar: data.fullNameArabic,
         role: data.role,
         require_2fa: data.requireTwoFactor,
       },

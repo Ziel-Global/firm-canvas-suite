@@ -5,6 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 export interface ProfileRow {
   id: string;
   full_name: string | null;
+  full_name_ar: string | null;
   role: string;
   phone: string | null;
   is_active: boolean;
@@ -24,7 +25,7 @@ export const listProfiles = createServerFn({ method: "GET" })
     // Internal directory only — client portal accounts are not firm users.
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, full_name, role, phone, is_active, created_at")
+      .select("id, full_name, full_name_ar, role, phone, is_active, created_at")
       .neq("role", "client")
       .order("created_at", { ascending: true });
 
@@ -60,7 +61,7 @@ export const getUserDetails = createServerFn({ method: "GET" })
 
     const { data: profile, error } = await supabase
       .from("profiles")
-      .select("id, full_name, role, phone, is_active, created_at, two_factor_enabled")
+      .select("id, full_name, full_name_ar, role, phone, is_active, created_at, two_factor_enabled")
       .eq("id", data.userId)
       .neq("role", "client")
       .maybeSingle();
@@ -115,7 +116,7 @@ export const listAssignableStaff = createServerFn({ method: "GET" })
 
     const { data, error } = await supabaseAdmin
       .from("profiles")
-      .select("id, full_name, role, phone, is_active, created_at")
+      .select("id, full_name, full_name_ar, role, phone, is_active, created_at")
       .eq("is_active", true)
       .in("role", [...ASSIGNABLE_ROLES])
       .order("full_name", { ascending: true });

@@ -43,6 +43,7 @@ interface NewUserSheetProps {
 
 const EMPTY: CreateUserInput = {
   fullName: "",
+  fullNameArabic: "",
   email: "",
   password: "",
   role: "junior_lawyer",
@@ -74,7 +75,7 @@ export function NewUserSheet({ open, onOpenChange, t }: NewUserSheetProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.fullName.trim() || !form.email.trim() || !form.password.trim()) {
+    if (!form.fullName.trim() || !form.fullNameArabic.trim() || !form.email.trim() || !form.password.trim()) {
       toast.error(t("users.toast.required"));
       return;
     }
@@ -97,14 +98,29 @@ export function NewUserSheet({ open, onOpenChange, t }: NewUserSheetProps) {
 
         <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-5">
           <div className="grid gap-2">
-            <Label htmlFor="full-name">{t("users.fullName")}</Label>
+            <Label htmlFor="full-name">{t("users.fullNameEnglish")}</Label>
             <Input
               id="full-name"
               value={form.fullName}
               onChange={(e) => setForm((f) => ({ ...f, fullName: e.target.value }))}
               placeholder="Jane Vance"
+              required
               autoComplete="off"
               className={FIELD}
+            />
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="full-name-arabic">{t("users.fullNameArabic")}</Label>
+            <Input
+              id="full-name-arabic"
+              value={form.fullNameArabic}
+              onChange={(e) => setForm((f) => ({ ...f, fullNameArabic: e.target.value }))}
+              placeholder="الاسم الكامل"
+              dir="rtl"
+              autoComplete="off"
+              className={FIELD}
+              required
             />
           </div>
 

@@ -60,11 +60,12 @@ export const updateUserDetails = createServerFn({ method: "POST" })
       .object({
         userId: z.string().uuid(),
         fullName: z.string().trim().min(1).max(120).optional(),
+        fullNameArabic: z.string().trim().min(1).max(120).optional(),
         // Staff only — cannot turn an internal user into a portal client.
         role: z.enum(STAFF_ROLES).optional(),
         phone: z.string().trim().max(40).optional().or(z.literal("")),
       })
-      .refine((value) => value.fullName !== undefined || value.role !== undefined || value.phone !== undefined)
+      .refine((value) => value.fullName !== undefined || value.fullNameArabic !== undefined || value.role !== undefined || value.phone !== undefined)
       .parse(data),
   )
   .handler(async ({ data, context }) => {
@@ -84,8 +85,9 @@ export const updateUserDetails = createServerFn({ method: "POST" })
       );
     }
 
-    const updates: { full_name?: string; role?: StaffRole; phone?: string | null } = {};
+    const updates: { full_name?: string; full_name_ar?: string; role?: StaffRole; phone?: string | null } = {};
     if (data.fullName !== undefined) updates.full_name = data.fullName;
+    if (data.fullNameArabic !== undefined) updates.full_name_ar = data.fullNameArabic;
     if (data.role !== undefined) updates.role = data.role;
     if (data.phone !== undefined) updates.phone = data.phone || null;
 
@@ -97,6 +99,7 @@ export const updateUserDetails = createServerFn({ method: "POST" })
 
     await writeAudit(supabaseAdmin, actorId, "user_updated", data.userId, {
       ...(data.fullName !== undefined ? { full_name: data.fullName } : {}),
+      ...(data.fullNameArabic !== undefined ? { full_name_ar: data.fullNameArabic } : {}),
       ...(data.role !== undefined ? { role: data.role } : {}),
       ...(data.phone !== undefined ? { phone: data.phone || null } : {}),
     });

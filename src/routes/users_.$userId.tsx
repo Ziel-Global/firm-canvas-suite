@@ -58,6 +58,7 @@ function UserDetailsPage() {
   const saveUser = useServerFn(updateUserDetails);
   const [editing, setEditing] = useState(false);
   const [fullName, setFullName] = useState("");
+  const [fullNameArabic, setFullNameArabic] = useState("");
   const [phone, setPhone] = useState("");
   const [roleValue, setRoleValue] = useState<StaffRole>("junior_lawyer");
   const { data: user, isLoading, error } = useQuery({
@@ -69,13 +70,14 @@ function UserDetailsPage() {
   useEffect(() => {
     if (!user) return;
     setFullName(user.full_name ?? "");
+    setFullNameArabic(user.full_name_ar ?? "");
     setPhone(user.phone ?? "");
     setRoleValue(user.role as StaffRole);
   }, [user]);
 
   const editMutation = useMutation({
     mutationFn: () => saveUser({
-      data: { userId, fullName: fullName.trim(), phone: phone.trim(), role: roleValue },
+      data: { userId, fullName: fullName.trim(), fullNameArabic: fullNameArabic.trim(), phone: phone.trim(), role: roleValue },
     }),
     onSuccess: async () => {
       await Promise.all([
@@ -135,12 +137,12 @@ function UserDetailsPage() {
               <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent" />
               <div className="flex flex-wrap items-center gap-5">
                 <div className="flex size-16 items-center justify-center rounded-2xl border border-white/[0.1] bg-white/[0.05] text-lg font-semibold text-foreground">
-                  {initials(user.full_name)}
+                  {initials(locale === "ar" ? user.full_name_ar : user.full_name)}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">{t("users.details.eyebrow")}</p>
                   <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight text-foreground">
-                    {user.full_name || t("users.details.unnamed")}
+                    {(locale === "ar" ? user.full_name_ar : user.full_name) || t("users.details.unnamed")}
                   </h1>
                   <p className="mt-1 truncate text-sm text-muted-foreground">{user.email || "—"}</p>
                 </div>
@@ -161,6 +163,7 @@ function UserDetailsPage() {
                 <Button variant="outline" size="sm" onClick={() => {
                   if (!editing && user) {
                     setFullName(user.full_name ?? "");
+                    setFullNameArabic(user.full_name_ar ?? "");
                     setPhone(user.phone ?? "");
                     setRoleValue(user.role as StaffRole);
                   }
@@ -173,8 +176,12 @@ function UserDetailsPage() {
               {editing ? (
                 <Card className="grid gap-4 border-white/[0.08] bg-[rgba(18,18,20,0.72)] p-5 sm:grid-cols-2">
                   <div className="grid gap-2">
-                    <Label htmlFor="user-details-name">{t("users.fullName")}</Label>
+                    <Label htmlFor="user-details-name">{t("users.fullNameEnglish")}</Label>
                     <Input id="user-details-name" value={fullName} onChange={(event) => setFullName(event.target.value)} />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="user-details-name-ar">{t("users.fullNameArabic")}</Label>
+                    <Input id="user-details-name-ar" value={fullNameArabic} onChange={(event) => setFullNameArabic(event.target.value)} dir="rtl" />
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="user-details-phone">{t("users.phone")}</Label>
@@ -192,7 +199,7 @@ function UserDetailsPage() {
                     </Select>
                   </div>
                   <div className="flex items-end justify-end">
-                    <Button onClick={() => editMutation.mutate()} disabled={editMutation.isPending || !fullName.trim()}>
+                    <Button onClick={() => editMutation.mutate()} disabled={editMutation.isPending || !fullName.trim() || !fullNameArabic.trim()}>
                       {editMutation.isPending ? t("users.saving") : t("users.saveChanges")}
                     </Button>
                   </div>
