@@ -50,12 +50,17 @@ export function DemoWelcomeDialog() {
       <DialogContent className="max-h-[84dvh] overflow-y-auto border-black/[0.12] bg-[#e5e5e2] p-0 text-[#171819] shadow-[0_40px_120px_-28px_rgba(0,0,0,0.75)] sm:max-w-3xl sm:rounded-[22px] [&>button:first-of-type]:right-4 [&>button:first-of-type]:top-4 [&>button:first-of-type]:z-20 [&>button:first-of-type]:flex [&>button:first-of-type]:size-8 [&>button:first-of-type]:items-center [&>button:first-of-type]:justify-center [&>button:first-of-type]:rounded-full [&>button:first-of-type]:bg-white/[0.08] [&>button:first-of-type]:text-white/75 [&>button:first-of-type]:opacity-100 [&>button:first-of-type]:transition [&>button:first-of-type]:hover:bg-white/[0.16] [&>button:first-of-type]:hover:text-white">
         <div className="grid min-h-[430px] md:grid-cols-[1.08fr_0.92fr]">
           <section className="flex flex-col px-5 pb-5 pt-5 sm:px-7 sm:pb-7 sm:pt-7 lg:px-8">
-            <div className="relative mb-7 h-[42px] w-[172px] overflow-hidden sm:mb-8">
-              <img
-                src="/verdio-black.png"
-                alt="Verdio"
-                className="absolute left-1/2 top-1/2 w-[282px] max-w-none -translate-x-1/2 -translate-y-1/2"
-              />
+            <div className="mb-7 flex items-center gap-2.5 sm:mb-8">
+              <span className="flex size-9 items-center justify-center overflow-hidden">
+                <img
+                  src="/verdio-ribbon-mark.png"
+                  alt=""
+                  className="size-9 scale-[2.75] object-contain brightness-0"
+                />
+              </span>
+              <span className="text-xl font-semibold tracking-[-0.035em] text-[#171819]">
+                Verdio
+              </span>
             </div>
 
             <div className="mb-auto">
@@ -123,7 +128,7 @@ function DemoPreview({ t }: { t: (key: "demo.previewTitle" | "demo.previewSubtit
         <div className="grid min-h-[270px] grid-cols-[76px_1fr] overflow-hidden rounded-xl border border-white/[0.07] bg-[#121315]">
           <div className="border-e border-white/[0.06] bg-white/[0.018] p-2.5">
             <div className="mb-6 flex items-center gap-1 text-[9px] font-semibold text-white/80">
-              <img src="/favicon.png" alt="" className="size-5 rounded-full brightness-0" />
+              <img src="/verdio-ribbon-mark.png" alt="" className="size-5 scale-[2.75] object-contain invert" />
               Verdio
             </div>
             <div className="space-y-3 text-[8px] text-white/40">
