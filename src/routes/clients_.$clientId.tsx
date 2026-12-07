@@ -20,34 +20,56 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { StatusDot } from "@/components/ui/status-dot";
 import { EditClientSheet } from "@/components/edit-client-sheet";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag, type TranslationKey } from "@/i18n";
 
 export const Route = createFileRoute("/clients_/$clientId")({
   head: () => ({
     meta: [{ title: "Verdio" }],
   }),
   component: ClientDetailPage,
-  errorComponent: ({ error }) => (
-    <main className="px-4 py-6 sm:px-6">
-      <p className="text-sm text-destructive" role="alert">
-        {error.message}
-      </p>
-    </main>
-  ),
-  notFoundComponent: () => (
-    <main className="px-4 py-6 sm:px-6">
-      <p className="text-sm text-muted-foreground">Client not found.</p>
-    </main>
-  ),
+  errorComponent: ClientDetailErrorPage,
+  notFoundComponent: ClientNotFoundPage,
 });
+
+function ClientDetailErrorPage({ error }: { error: Error }) {
+  return (
+    <main className="px-4 py-6 sm:px-6">
+      <p className="text-sm text-destructive" role="alert">{error.message}</p>
+    </main>
+  );
+}
+
+function ClientNotFoundPage() {
+  const { t } = useLocale();
+  return (
+    <main className="px-4 py-6 sm:px-6">
+      <p className="text-sm text-muted-foreground">{t("clients.notFound")}</p>
+    </main>
+  );
+}
 
 const ALLOWED_ROLES = ["super_admin", "admin", "senior_lawyer", "junior_lawyer"];
 
-const STATUS_LABELS: Record<string, string> = {
-  intake: "Intake",
-  active: "Active",
-  on_hold: "On hold",
-  closed: "Closed",
+const STATUS_LABELS: Record<string, TranslationKey> = {
+  intake: "cases.status.intake",
+  active: "cases.status.active",
+  on_hold: "cases.status.onHold",
+  closed: "cases.status.closed",
 };
+
+const STAGE_LABELS: Record<string, TranslationKey> = {
+  "client intake": "dashboard.stage.clientIntake",
+  "no active stage": "dashboard.stage.noActiveStage",
+  "principal approval": "dashboard.stage.principalApproval",
+  "case research": "dashboard.stage.caseResearch",
+  "research & compliance check": "dashboard.stage.researchCompliance",
+};
+
+function stageLabel(value: string, t: (key: TranslationKey) => string) {
+  const key = STAGE_LABELS[value.trim().toLowerCase()];
+  return key ? t(key) : value;
+}
 
 const HEALTH_MAP: Record<string, "ontrack" | "atrisk" | "overdue"> = {
   on_track: "ontrack",
@@ -55,8 +77,8 @@ const HEALTH_MAP: Record<string, "ontrack" | "atrisk" | "overdue"> = {
   overdue: "overdue",
 };
 
-function formatDateTime(value: string) {
-  return new Date(value).toLocaleString(undefined, {
+function formatDateTime(value: string, locale: string) {
+  return new Date(value).toLocaleString(locale, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -65,34 +87,28 @@ function formatDateTime(value: string) {
   });
 }
 
-function actionLabel(action: string | null) {
-  switch (action) {
-    case "client_created":
-      return "Client created";
-    case "client_updated":
-      return "Client details updated";
-    case "case_created":
-      return "Matter created";
-    case "case_status_changed":
-      return "Matter status changed";
-    case "task_created":
-      return "Task created";
-    case "task_status_changed":
-      return "Task status changed";
-    case "stage_created":
-      return "Stage created";
-    case "stage_status_changed":
-      return "Stage status changed";
-    case "document_created":
-      return "Document added";
-    case "document_lock_changed":
-      return "Document lock changed";
-    default:
-      return action ?? "Activity";
-  }
+const ACTION_LABELS: Record<string, TranslationKey> = {
+  client_created: "clients.activity.clientCreated",
+  client_updated: "clients.activity.clientUpdated",
+  case_created: "clients.activity.matterCreated",
+  case_status_changed: "clients.activity.matterStatusChanged",
+  task_created: "clients.activity.taskCreated",
+  task_status_changed: "clients.activity.taskStatusChanged",
+  stage_created: "clients.activity.stageCreated",
+  stage_status_changed: "clients.activity.stageStatusChanged",
+  document_created: "clients.activity.documentAdded",
+  document_lock_changed: "clients.activity.documentLockChanged",
+};
+
+function actionLabel(action: string | null, t: (key: TranslationKey) => string) {
+  if (action && ACTION_LABELS[action]) return t(ACTION_LABELS[action]);
+  if (action) return action;
+  return t("clients.activity.generic");
 }
 
 function ClientDetailPage() {
+  const { t, locale } = useLocale();
+  const tag = localeTag[locale];
   const { clientId } = Route.useParams();
   const { role } = useAuth();
   const router = useRouter();
@@ -111,9 +127,9 @@ function ClientDetailPage() {
   if (!canView) {
     return (
       <main className="px-4 py-6 sm:px-6">
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground">Client</h2>
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">{t("clients.title")}</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          You do not have permission to view this page.
+          {t("clients.permission")}
         </p>
       </main>
     );
@@ -126,14 +142,14 @@ function ClientDetailPage() {
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="size-4" />
-        Back to clients
+        {t("clients.back")}
       </Link>
 
       {isLoading && (
-        <p className="mt-8 text-center text-sm text-muted-foreground">Loading client…</p>
+        <p className="mt-8 text-center text-sm text-muted-foreground">{t("clients.loading")}</p>
       )}
       {error && !isLoading && (
-        <p className="mt-8 text-center text-sm text-destructive">Could not load client.</p>
+        <p className="mt-8 text-center text-sm text-destructive">{t("clients.detailLoadError")}</p>
       )}
 
       {data && (
@@ -148,7 +164,7 @@ function ClientDetailPage() {
             {canEdit && (
               <Button onClick={() => setEditOpen(true)} variant="dark">
                 <Pencil className="size-4" />
-                Edit
+                {t("clients.edit")}
               </Button>
             )}
           </div>
@@ -156,12 +172,12 @@ function ClientDetailPage() {
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
             {/* Record */}
             <Card className="space-y-4 p-5 lg:col-span-1">
-              <h3 className="text-sm font-semibold text-foreground">Client record</h3>
+              <h3 className="text-sm font-semibold text-foreground">{t("clients.record")}</h3>
               <dl className="space-y-3 text-sm">
-                <ContactRow icon={Mail} label="Email" value={data.email} />
-                <ContactRow icon={Phone} label="Phone" value={data.phone} />
-                <ContactRow icon={MapPin} label="Address" value={data.address} />
-                <ContactRow icon={FileText} label="Notes" value={data.notes} />
+                <ContactRow icon={Mail} label={t("clients.email")} value={data.email} />
+                <ContactRow icon={Phone} label={t("clients.phone")} value={data.phone} />
+                <ContactRow icon={MapPin} label={t("clients.address")} value={data.address} />
+                <ContactRow icon={FileText} label={t("clients.notes")} value={data.notes} />
               </dl>
             </Card>
 
@@ -171,11 +187,11 @@ function ClientDetailPage() {
                 <div className="flex items-center gap-2">
                   <Briefcase className="size-4 text-muted-foreground" />
                   <h3 className="text-sm font-semibold text-foreground">
-                    Linked matters ({data.cases.length})
+                    {t("clients.linkedMatters", { count: data.cases.length })}
                   </h3>
                 </div>
                 {data.cases.length === 0 ? (
-                  <p className="mt-3 text-sm text-muted-foreground">No matters linked.</p>
+                  <p className="mt-3 text-sm text-muted-foreground">{t("clients.noMatters")}</p>
                 ) : (
                   <ul className="mt-4 divide-y divide-border">
                     {data.cases.map((c) => (
@@ -187,7 +203,7 @@ function ClientDetailPage() {
                           <p className="truncate text-sm font-medium text-foreground">{c.title}</p>
                           <p className="text-xs text-muted-foreground">
                             {c.case_ref ?? "—"}
-                            {c.current_stage_name ? ` · ${c.current_stage_name}` : ""}
+                            {c.current_stage_name ? ` · ${stageLabel(c.current_stage_name, t)}` : ""}
                           </p>
                         </div>
                         <div className="flex items-center gap-3">
@@ -195,7 +211,7 @@ function ClientDetailPage() {
                             <StatusDot status={HEALTH_MAP[c.health]} label="" />
                           )}
                           <Badge variant="secondary">
-                            {STATUS_LABELS[c.status] ?? c.status}
+                            {STATUS_LABELS[c.status] ? t(STATUS_LABELS[c.status]) : c.status}
                           </Badge>
                         </div>
                       </li>
@@ -209,11 +225,11 @@ function ClientDetailPage() {
                 <div className="flex items-center gap-2">
                   <History className="size-4 text-muted-foreground" />
                   <h3 className="text-sm font-semibold text-foreground">
-                    Contact history ({data.history.length})
+                    {t("clients.contactHistory", { count: data.history.length })}
                   </h3>
                 </div>
                 {data.history.length === 0 ? (
-                  <p className="mt-3 text-sm text-muted-foreground">No activity recorded.</p>
+                  <p className="mt-3 text-sm text-muted-foreground">{t("clients.noActivity")}</p>
                 ) : (
                   <ol className="mt-4 space-y-4">
                     {data.history.map((h) => (
@@ -221,10 +237,10 @@ function ClientDetailPage() {
                         <span className="mt-1.5 size-2 shrink-0 rounded-pill bg-primary" />
                         <div className="min-w-0">
                           <p className="text-sm font-medium text-foreground">
-                            {actionLabel(h.action)}
+                            {actionLabel(h.action, t)}
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            {formatDateTime(h.created_at)}
+                            {formatDateTime(h.created_at, tag)}
                             {h.actor_name ? ` · ${h.actor_name}` : ""}
                           </p>
                         </div>

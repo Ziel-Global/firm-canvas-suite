@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { KeyRound } from "lucide-react";
 import { toast } from "sonner";
+import { useLocale } from "@/contexts/locale-context";
 
 import { createClient, type CreateClientInput } from "@/lib/clients.functions";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,7 @@ const FIELD_CLASS =
   "border-border bg-surface shadow-none focus-visible:ring-1 focus-visible:ring-white/15";
 
 export function NewClientSheet({ open, onOpenChange }: NewClientSheetProps) {
+  const { t } = useLocale();
   const [form, setForm] = useState<FormState>(EMPTY);
   const [enablePortal, setEnablePortal] = useState(false);
   const queryClient = useQueryClient();
@@ -53,8 +55,8 @@ export function NewClientSheet({ open, onOpenChange }: NewClientSheetProps) {
     onSuccess: (result) => {
       toast.success(
         result.portalEnabled
-          ? `Client created — ${result.client_ref}. Portal login is ready.`
-          : `Client created — ${result.client_ref}`,
+          ? t("clients.form.toast.createdPortal", { reference: result.client_ref })
+          : t("clients.form.toast.created", { reference: result.client_ref }),
       );
       queryClient.invalidateQueries({ queryKey: ["clients"] });
       setForm(EMPTY);
@@ -63,7 +65,7 @@ export function NewClientSheet({ open, onOpenChange }: NewClientSheetProps) {
     },
     onError: (err: unknown) => {
       toast.error(
-        err instanceof Error ? err.message : "Could not create client.",
+        err instanceof Error ? err.message : t("clients.form.toast.createError"),
       );
     },
   });
@@ -76,21 +78,21 @@ export function NewClientSheet({ open, onOpenChange }: NewClientSheetProps) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.full_name.trim()) {
-      toast.error("Full name is required.");
+      toast.error(t("clients.form.fullNameRequired"));
       return;
     }
 
     if (enablePortal) {
       if (!form.email.trim()) {
-        toast.error("Email is required for portal access.");
+        toast.error(t("clients.form.emailRequired"));
         return;
       }
       if (form.portal_password.length < 8) {
-        toast.error("Portal password must be at least 8 characters.");
+        toast.error(t("clients.form.passwordLength"));
         return;
       }
       if (form.portal_password !== form.confirm_password) {
-        toast.error("Passwords do not match.");
+        toast.error(t("clients.form.passwordMismatch"));
         return;
       }
     }
@@ -118,10 +120,9 @@ export function NewClientSheet({ open, onOpenChange }: NewClientSheetProps) {
     >
       <SheetContent className="flex w-full flex-col overflow-hidden sm:max-w-md">
         <SheetHeader>
-          <SheetTitle>New client</SheetTitle>
+          <SheetTitle>{t("clients.form.newTitle")}</SheetTitle>
           <SheetDescription>
-            A unique reference (CL-YYYY-NNNN) is generated automatically on
-            save. Optionally create a portal password so they can sign in.
+            {t("clients.form.newDescription")}
           </SheetDescription>
         </SheetHeader>
 
@@ -130,58 +131,58 @@ export function NewClientSheet({ open, onOpenChange }: NewClientSheetProps) {
           className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1 py-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
         >
           <div className="space-y-2">
-            <Label htmlFor="full_name">Full name *</Label>
+            <Label htmlFor="full_name">{t("clients.form.fullName")} *</Label>
             <Input
               id="full_name"
               value={form.full_name}
               onChange={set("full_name")}
-              placeholder="e.g. John Smith"
+              placeholder={t("clients.form.namePlaceholder")}
               required
               className={FIELD_CLASS}
             />
           </div>
           <div className="space-y-2">
             <Label htmlFor="email">
-              Email{enablePortal ? " *" : ""}
+              {t("clients.form.email")}{enablePortal ? " *" : ""}
             </Label>
             <Input
               id="email"
               type="email"
               value={form.email}
               onChange={set("email")}
-              placeholder="e.g. john@example.com"
+              placeholder={t("clients.form.emailPlaceholder")}
               required={enablePortal}
               className={FIELD_CLASS}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="phone">Phone</Label>
+            <Label htmlFor="phone">{t("clients.form.phone")}</Label>
             <Input
               id="phone"
               value={form.phone}
               onChange={set("phone")}
-              placeholder="e.g. +1 555 123 4567"
+              placeholder={t("clients.form.phonePlaceholder")}
               className={FIELD_CLASS}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="address">Address</Label>
+            <Label htmlFor="address">{t("clients.form.address")}</Label>
             <Textarea
               id="address"
               value={form.address}
               onChange={set("address")}
-              placeholder="Street address, city"
+              placeholder={t("clients.form.addressPlaceholder")}
               rows={2}
               className={FIELD_CLASS}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="notes">Notes</Label>
+            <Label htmlFor="notes">{t("clients.form.notes")}</Label>
             <Textarea
               id="notes"
               value={form.notes}
               onChange={set("notes")}
-              placeholder="Optional client notes"
+              placeholder={t("clients.form.notesPlaceholder")}
               rows={3}
               className={FIELD_CLASS}
             />
@@ -193,12 +194,11 @@ export function NewClientSheet({ open, onOpenChange }: NewClientSheetProps) {
                 <div className="flex items-center gap-2">
                   <KeyRound className="size-3.5 text-muted-foreground" />
                   <p className="text-sm font-medium text-foreground">
-                    Client portal access
+                    {t("clients.form.portalAccess")}
                   </p>
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  Create a password so this client can sign in at /auth and open
-                  /portal.
+                  {t("clients.form.portalAccessDescription")}
                 </p>
               </div>
               <Switch
@@ -213,20 +213,20 @@ export function NewClientSheet({ open, onOpenChange }: NewClientSheetProps) {
                     }));
                   }
                 }}
-                aria-label="Enable portal access"
+                aria-label={t("clients.form.enablePortal")}
               />
             </div>
 
             {enablePortal ? (
               <div className="mt-4 space-y-3 border-t border-white/[0.06] pt-4">
                 <div className="space-y-2">
-                  <Label htmlFor="portal_password">Portal password *</Label>
+                  <Label htmlFor="portal_password">{t("clients.form.portalPassword")} *</Label>
                   <Input
                     id="portal_password"
                     type="password"
                     value={form.portal_password}
                     onChange={set("portal_password")}
-                    placeholder="At least 8 characters"
+                    placeholder={t("clients.form.passwordMin")}
                     autoComplete="new-password"
                     minLength={8}
                     required
@@ -234,13 +234,13 @@ export function NewClientSheet({ open, onOpenChange }: NewClientSheetProps) {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="confirm_password">Confirm password *</Label>
+                  <Label htmlFor="confirm_password">{t("clients.form.confirmPassword")} *</Label>
                   <Input
                     id="confirm_password"
                     type="password"
                     value={form.confirm_password}
                     onChange={set("confirm_password")}
-                    placeholder="Repeat password"
+                    placeholder={t("clients.form.repeatPassword")}
                     autoComplete="new-password"
                     minLength={8}
                     required
@@ -248,8 +248,7 @@ export function NewClientSheet({ open, onOpenChange }: NewClientSheetProps) {
                   />
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  Share this email and password with the client securely. They
-                  use the same sign-in page as staff, then land on the portal.
+                  {t("clients.form.shareCredentials")}
                 </p>
               </div>
             ) : null}
@@ -262,14 +261,14 @@ export function NewClientSheet({ open, onOpenChange }: NewClientSheetProps) {
               className="flex-1 border border-white/[0.12] bg-white/[0.06] text-foreground hover:bg-white/[0.1] hover:text-foreground"
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {t("clients.form.cancel")}
             </Button>
             <Button
               type="submit"
               className="flex-1"
               disabled={mutation.isPending}
             >
-              {mutation.isPending ? "Saving…" : "Save client"}
+              {mutation.isPending ? t("clients.form.saving") : t("clients.form.save")}
             </Button>
           </SheetFooter>
         </form>
