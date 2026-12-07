@@ -1048,7 +1048,7 @@ html[dir="rtl"] .app-sidebar {
   border-radius: 0.75rem;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.028);
-  padding: 0 0.9rem;
+  padding-inline: 0.9rem;
   font-size: 0.875rem;
   color: rgba(255, 255, 255, 0.92);
   outline: none !important;
@@ -1060,7 +1060,7 @@ html[dir="rtl"] .app-sidebar {
 }
 
 .profile-field--icon {
-  padding-left: 2.5rem;
+  padding-inline-start: 2.5rem;
 }
 
 .profile-field::placeholder {
