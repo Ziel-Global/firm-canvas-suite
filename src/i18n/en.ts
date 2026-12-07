@@ -1,6 +1,6 @@
 export const en = {
   "lang.en": "EN",
-  "lang.ar": "ع",
+  "lang.ar": "عربي",
   "lang.switchToEnglish": "Switch to English",
   "lang.switchToArabic": "Switch to Arabic",
 

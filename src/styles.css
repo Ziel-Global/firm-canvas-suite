@@ -80,10 +80,6 @@
   --font-size-base: 0.9375rem;
   /* 15px */
 
-html.locale-ar {
-  --font-sans: "Noto Sans Arabic", "Inter", "Outfit", ui-sans-serif, system-ui, sans-serif;
-}
-
   /* ---- Shadows ---- */
   --shadow-card: 0 4px 15px -3px oklch(0 0 0 / 0.3), inset 0 1px 1px oklch(1 0 0 / 0.05);
   --shadow-elevated: 0 10px 30px -10px oklch(0 0 0 / 0.5), inset 0 1px 1px oklch(1 0 0 / 0.1);
@@ -123,6 +119,10 @@ html.locale-ar {
   --sidebar-accent-foreground: var(--text);
   --sidebar-border: var(--border-default);
   --sidebar-ring: var(--brand-primary);
+}
+
+html.locale-ar {
+  --font-sans: "Noto Sans Arabic", "Inter", "Outfit", ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Dark theme only — ignore OS / phone light-dark mode. Tokens live on :root. */

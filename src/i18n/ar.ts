@@ -2,7 +2,7 @@ import type { TranslationDict } from "./en";
 
 export const ar: TranslationDict = {
   "lang.en": "EN",
-  "lang.ar": "ع",
+  "lang.ar": "عربي",
   "lang.switchToEnglish": "التبديل إلى الإنجليزية",
   "lang.switchToArabic": "التبديل إلى العربية",
 
