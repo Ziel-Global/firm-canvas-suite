@@ -1378,4 +1378,12 @@ export const ar: TranslationDict = {
   "notifications.overdueTitle": "متأخرة",
   "notifications.atRiskTitle": "معرّضة للخطر",
   "notifications.stagePastDeadline": "تجاوزت المرحلة «{stage}» موعدها النهائي بـ {days} يومًا في قضية {matter}.",
+  "demo.welcomeEyebrow": "مرحبًا بك في فيرديو",
+  "demo.welcomeTitle": "إدارة قانونية أوضح وأكثر سلاسة",
+  "demo.welcomeDescription": "أنت تستكشف نسخة تجريبية من نظام عام لإدارة مكاتب المحاماة. تستخدم مساحة العمل هذه بيانات تجريبية، ويمكن تكييف مسارات العمل والأدوار والهوية البصرية وفق متطلبات مكتبك.",
+  "demo.sampleData": "بيانات تجريبية",
+  "demo.configurableWorkflows": "مسارات عمل مرنة",
+  "demo.firmSpecific": "مصمم لمكتبك",
+  "demo.welcomeFootnote": "استكشف مساحة العمل لترى كيف يمكن تكييف النظام بما يناسب فريقك.",
+  "demo.explore": "استكشف النسخة التجريبية",
 };

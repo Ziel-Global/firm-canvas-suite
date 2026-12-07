@@ -20,6 +20,7 @@ import { TopBar } from "@/components/top-bar";
 import { AuthProvider } from "@/contexts/auth-context";
 import { LocaleProvider } from "@/contexts/locale-context";
 import { Toaster } from "@/components/ui/sonner";
+import { DemoWelcomeDialog } from "@/components/demo-welcome-dialog";
 
 function NotFoundComponent() {
   return (
@@ -184,6 +185,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <LocaleProvider>
         <AuthProvider>
+          <DemoWelcomeDialog />
           {isAuthRoute || isPortalRoute ? (
             <>
               {!isAuthRoute ? <GlobalLoadingBar /> : null}
