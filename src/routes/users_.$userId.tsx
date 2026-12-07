@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import {
   ArrowLeft,
   CalendarClock,
-  Hash,
   KeyRound,
   Mail,
   Pencil,
@@ -208,7 +207,6 @@ function UserDetailsPage() {
                 <Detail label={t("users.details.lastSignIn")} value={formatDate(user.last_sign_in_at, true)} icon={<CalendarClock />} />
                 <Detail label={t("users.details.emailVerification")} value={user.email_confirmed_at ? t("users.details.verified") : t("users.details.unverified")} icon={<Mail />} />
                 <Detail label={t("users.details.twoFactor")} value={user.two_factor_enabled ? t("users.details.enabled") : t("users.details.disabled")} icon={<KeyRound />} />
-                <Detail label={t("users.details.userId")} value={user.id} icon={<Hash />} className="sm:col-span-2" />
               </div>
             </section>
           </>
