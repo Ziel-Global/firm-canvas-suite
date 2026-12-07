@@ -14,6 +14,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useLocale } from "@/contexts/locale-context";
+import type { TranslationKey } from "@/i18n";
 import {
   Select,
   SelectContent,
@@ -30,11 +32,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-const STATUS_OPTIONS = [
-  { value: "intake", label: "Intake" },
-  { value: "active", label: "Active" },
-  { value: "on_hold", label: "On hold" },
-] as const;
+const STATUS_OPTIONS = ["intake", "active", "on_hold"] as const;
 
 export function CaseLifecycleActions({
   caseId,
@@ -43,6 +41,7 @@ export function CaseLifecycleActions({
   caseId: string;
   status: string | null;
 }) {
+  const { t } = useLocale();
   const queryClient = useQueryClient();
   const changeStatus = useServerFn(changeCaseStatus);
   const close = useServerFn(closeCase);
@@ -70,11 +69,11 @@ export function CaseLifecycleActions({
     setBusy(true);
     try {
       await changeStatus({ data: { caseId, status: newStatus as never } });
-      toast.success("Status updated.");
+      toast.success(t("caseLifecycle.toast.statusUpdated"));
       setStatusOpen(false);
       refresh();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not update status.");
+      toast.error(e instanceof Error ? e.message : t("caseLifecycle.toast.statusError"));
     } finally {
       setBusy(false);
     }
@@ -84,12 +83,12 @@ export function CaseLifecycleActions({
     setBusy(true);
     try {
       await close({ data: { caseId, closureSummary: summary } });
-      toast.success("Matter closed and closure summary saved.");
+      toast.success(t("caseLifecycle.toast.closed"));
       setCloseOpen(false);
       setSummary("");
       refresh();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not close matter.");
+      toast.error(e instanceof Error ? e.message : t("caseLifecycle.toast.closeError"));
     } finally {
       setBusy(false);
     }
@@ -100,9 +99,9 @@ export function CaseLifecycleActions({
     try {
       const result = await genSummary({ data: { caseId } });
       setSummary(result.summary);
-      toast.success("AI summary generated — review and edit before closing.");
+      toast.success(t("caseLifecycle.toast.summaryGenerated"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not generate summary.");
+      toast.error(e instanceof Error ? e.message : t("caseLifecycle.toast.summaryError"));
     } finally {
       setGeneratingSummary(false);
     }
@@ -110,7 +109,7 @@ export function CaseLifecycleActions({
 
   return (
     <Card className="space-y-2 border-white/[0.08] bg-[rgba(18,18,20,0.78)] p-5">
-      <h3 className="text-sm font-semibold text-foreground">Lifecycle</h3>
+      <h3 className="text-sm font-semibold text-foreground">{t("caseLifecycle.title")}</h3>
       <div className="grid gap-2">
         <Button
           variant="ghost"
@@ -122,7 +121,7 @@ export function CaseLifecycleActions({
           }}
         >
           <RefreshCw className="size-4" />
-          Change status
+          {t("caseLifecycle.changeStatus")}
         </Button>
         <Button
           variant="ghost"
@@ -131,7 +130,7 @@ export function CaseLifecycleActions({
           onClick={() => setReassignOpen(true)}
         >
           <UserCog className="size-4" />
-          Assign / change lead
+          {t("caseLifecycle.assignChangeLead")}
         </Button>
         <Button
           variant="destructive"
@@ -140,20 +139,20 @@ export function CaseLifecycleActions({
           onClick={() => setCloseOpen(true)}
         >
           <Lock className="size-4" />
-          {isClosed ? "Matter closed" : "Close matter"}
+          {isClosed ? t("caseLifecycle.closed") : t("caseLifecycle.closeMatter")}
         </Button>
       </div>
 
       <Dialog open={statusOpen} onOpenChange={setStatusOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Change matter status</DialogTitle>
+            <DialogTitle>{t("caseLifecycle.changeStatusTitle")}</DialogTitle>
             <DialogDescription>
-              Update the working status of this matter.
+              {t("caseLifecycle.changeStatusDescription")}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label>Status</Label>
+            <Label>{t("caseLifecycle.status")}</Label>
             <Select value={newStatus} onValueChange={setNewStatus}>
               <SelectTrigger className="border-border bg-surface">
                 <SelectValue />
@@ -161,7 +160,7 @@ export function CaseLifecycleActions({
               <SelectContent>
                 {STATUS_OPTIONS.map((o) => (
                   <SelectItem key={o.value} value={o.value}>
-                    {o.label}
+                    {t((`cases.status.${o === "on_hold" ? "onHold" : o}`) as TranslationKey)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -173,10 +172,10 @@ export function CaseLifecycleActions({
               className="border border-white/[0.12] bg-white/[0.06]"
               onClick={() => setStatusOpen(false)}
             >
-              Cancel
+              {t("users.cancel")}
             </Button>
             <Button onClick={handleStatus} disabled={busy}>
-              Save
+              {t("caseLifecycle.save")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -192,15 +191,14 @@ export function CaseLifecycleActions({
       <Dialog open={closeOpen} onOpenChange={setCloseOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Close matter</DialogTitle>
+            <DialogTitle>{t("caseLifecycle.closeMatter")}</DialogTitle>
             <DialogDescription>
-              Closing sets the retention date from firm policy and archives all
-              matter documents. This records a closure summary.
+              {t("caseLifecycle.closeDescription")}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor="summary">Closure summary</Label>
+              <Label htmlFor="summary">{t("caseLifecycle.summaryLabel")}</Label>
               <Button
                 type="button"
                 variant="outline"
@@ -212,12 +210,12 @@ export function CaseLifecycleActions({
                 {generatingSummary ? (
                   <>
                     <Loader2 className="mr-1 size-3 animate-spin" />
-                    Generating…
+                    {t("caseLifecycle.generating")}
                   </>
                 ) : (
                   <>
                     <Sparkles className="mr-1 size-3" />
-                    Auto-generate with AI
+                    {t("caseLifecycle.autoGenerate")}
                   </>
                 )}
               </Button>
@@ -226,13 +224,12 @@ export function CaseLifecycleActions({
               id="summary"
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
-              placeholder="Summarise the outcome and final disposition, or click Auto-generate…"
+              placeholder={t("caseLifecycle.summaryPlaceholder")}
               rows={7}
               className="border-border bg-surface"
             />
             <p className="text-xs text-muted-foreground">
-              Review and edit the summary before closing. It will be stored on
-              the case and be searchable in the Knowledge Base.
+              {t("caseLifecycle.summaryHelp")}
             </p>
           </div>
           <DialogFooter>
@@ -241,14 +238,14 @@ export function CaseLifecycleActions({
               className="border border-white/[0.12] bg-white/[0.06]"
               onClick={() => setCloseOpen(false)}
             >
-              Cancel
+              {t("users.cancel")}
             </Button>
             <Button
               variant="destructive"
               onClick={handleClose}
               disabled={busy || summary.trim().length < 3}
             >
-              Close case
+              {t("caseLifecycle.closeMatter")}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -23,13 +23,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
-const ROLE_LABELS: Record<string, string> = {
-  super_admin: "Super Admin",
-  admin: "Admin",
-  senior_lawyer: "Senior Lawyer",
-  junior_lawyer: "Junior Lawyer",
-};
+import { useLocale } from "@/contexts/locale-context";
+import type { TranslationKey } from "@/i18n";
 
 export function CaseTeamTab({
   caseId,
@@ -38,6 +33,7 @@ export function CaseTeamTab({
   caseId: string;
   onChangeLead?: () => void;
 }) {
+  const { t } = useLocale();
   const queryClient = useQueryClient();
   const fetchTeam = useServerFn(listCaseTeam);
   const fetchStaff = useServerFn(listAssignableStaff);
@@ -72,11 +68,11 @@ export function CaseTeamTab({
 
   const addMutation = useMutation({
     mutationFn: async () => {
-      if (!pickId) throw new Error("Choose a lawyer to add.");
+      if (!pickId) throw new Error(t("caseTeam.chooseLawyer"));
       return addMember({ data: { caseId, userId: pickId } });
     },
     onSuccess: (res) => {
-      toast.success(`Added ${res.fullName ?? "lawyer"} to the matter team`);
+      toast.success(t("caseTeam.added", { name: res.fullName ?? t("caseTeam.lawyer") }));
       setPickId("");
       invalidate();
     },
@@ -87,7 +83,7 @@ export function CaseTeamTab({
     mutationFn: (userId: string) =>
       removeMember({ data: { caseId, userId } }),
     onSuccess: () => {
-      toast.success("Removed from matter team");
+      toast.success(t("caseTeam.removed"));
       invalidate();
     },
     onError: (err: Error) => toast.error(err.message),
@@ -97,7 +93,7 @@ export function CaseTeamTab({
     mutationFn: ({ userId, billingRate }: { userId: string; billingRate: number | null }) =>
       setBillingRate({ data: { caseId, userId, billingRate } }),
     onSuccess: () => {
-      toast.success("Billing rate updated");
+      toast.success(t("caseTeam.rateUpdated"));
       queryClient.invalidateQueries({ queryKey: ["case-team", caseId] });
     },
     onError: (err: Error) => toast.error(err.message),
@@ -106,7 +102,7 @@ export function CaseTeamTab({
   if (isLoading) {
     return (
       <Card className="p-6">
-        <p className="text-sm text-muted-foreground">Loading matter team…</p>
+        <p className="text-sm text-muted-foreground">{t("caseTeam.loading")}</p>
       </Card>
     );
   }
@@ -115,7 +111,7 @@ export function CaseTeamTab({
     return (
       <Card className="p-6">
         <p className="text-sm text-destructive">
-          {error instanceof Error ? error.message : "Could not load team."}
+          {error instanceof Error ? error.message : t("caseTeam.loadError")}
         </p>
       </Card>
     );
@@ -131,11 +127,10 @@ export function CaseTeamTab({
           <div>
             <div className="flex items-center gap-2">
               <Users className="size-4 text-muted-foreground" />
-              <h3 className="text-base font-semibold text-foreground">Matter team</h3>
+              <h3 className="text-base font-semibold text-foreground">{t("caseTeam.title")}</h3>
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
-              One lead lawyer, plus as many other lawyers as you need on this
-              matter.
+              {t("caseTeam.description")}
             </p>
           </div>
           {onChangeLead ? (
@@ -146,7 +141,7 @@ export function CaseTeamTab({
               className="border-white/[0.12] bg-white/[0.04]"
               onClick={onChangeLead}
             >
-              {lead ? "Change lead" : "Assign lead"}
+              {lead ? t("caseTeam.changeLead") : t("caseTeam.assignLead")}
             </Button>
           ) : null}
         </div>
@@ -154,8 +149,7 @@ export function CaseTeamTab({
         <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08]">
           {team.length === 0 ? (
             <li className="px-4 py-6 text-sm text-muted-foreground">
-              No lawyers assigned yet. Assign a lead, then add additional
-              lawyers below.
+              {t("caseTeam.empty")}
             </li>
           ) : (
             <>
@@ -166,7 +160,7 @@ export function CaseTeamTab({
                       {lead.fullName}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {ROLE_LABELS[lead.role] ?? lead.role}
+                      {t((`role.${lead.role}`) as TranslationKey)}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -174,7 +168,7 @@ export function CaseTeamTab({
                       value={lead.billingRate}
                       onSave={(rate) => rateMutation.mutate({ userId: lead.userId, billingRate: rate })}
                     />
-                    <Badge className="bg-white/[0.1] text-foreground">Lead</Badge>
+                    <Badge className="bg-white/[0.1] text-foreground">{t("caseTeam.lead")}</Badge>
                   </div>
                 </li>
               ) : null}
@@ -188,7 +182,7 @@ export function CaseTeamTab({
                       {m.fullName}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {ROLE_LABELS[m.role] ?? m.role}
+                      {t((`role.${m.role}`) as TranslationKey)}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -200,7 +194,7 @@ export function CaseTeamTab({
                       variant="outline"
                       className="border-white/[0.12] text-muted-foreground"
                     >
-                      Lawyer
+                      {t("caseTeam.lawyer")}
                     </Badge>
                     <Button
                       type="button"
@@ -209,7 +203,7 @@ export function CaseTeamTab({
                       className="size-8 text-muted-foreground hover:text-destructive"
                       disabled={removeMutation.isPending}
                       onClick={() => removeMutation.mutate(m.userId)}
-                      aria-label={`Remove ${m.fullName}`}
+                      aria-label={t("caseTeam.removeMember", { name: m.fullName })}
                     >
                       <Trash2 className="size-3.5" />
                     </Button>
@@ -221,22 +215,22 @@ export function CaseTeamTab({
         </ul>
 
         <div className="space-y-2 border-t border-white/[0.06] pt-4">
-          <Label>Add another lawyer</Label>
+          <Label>{t("caseTeam.addAnother")}</Label>
           <div className="flex flex-wrap gap-2">
             <Select value={pickId || undefined} onValueChange={setPickId}>
               <SelectTrigger className="min-w-[14rem] flex-1 border-white/[0.1] bg-white/[0.03]">
-                <SelectValue placeholder="Select staff…" />
+                <SelectValue placeholder={t("caseTeam.selectStaff")} />
               </SelectTrigger>
               <SelectContent>
                 {available.length === 0 ? (
                   <SelectItem value="__none" disabled>
-                    Everyone eligible is already on the team
+                    {t("caseTeam.everyoneAdded")}
                   </SelectItem>
                 ) : (
                   available.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
-                      {s.full_name ?? "Unnamed"} ·{" "}
-                      {ROLE_LABELS[s.role] ?? s.role}
+                      {s.full_name ?? t("caseTeam.unnamed")} ·{" "}
+                      {t((`role.${s.role}`) as TranslationKey)}
                     </SelectItem>
                   ))
                 )}
@@ -249,7 +243,7 @@ export function CaseTeamTab({
               className="gap-1.5"
             >
               <Plus className="size-4" />
-              {addMutation.isPending ? "Adding…" : "Add"}
+              {addMutation.isPending ? t("caseTeam.adding") : t("caseTeam.add")}
             </Button>
           </div>
         </div>
@@ -265,6 +259,7 @@ function BillingRateField({
   value: number | null;
   onSave: (rate: number | null) => void;
 }) {
+  const { t } = useLocale();
   const [text, setText] = useState(value != null ? String(value) : "");
 
   return (
@@ -280,7 +275,7 @@ function BillingRateField({
           const n = text.trim() === "" ? null : Number(text);
           if (n !== value) onSave(Number.isFinite(n as number) ? n : null);
         }}
-        placeholder="rate/hr"
+        placeholder={t("caseTeam.ratePlaceholder")}
         className="h-7 w-20 border-white/[0.1] bg-white/[0.03] px-1.5 text-xs"
       />
     </div>

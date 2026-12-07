@@ -17,14 +17,16 @@ import { GenerateInvoiceSheet } from "@/components/generate-invoice-sheet";
 import { InvoiceDetailSheet } from "@/components/invoice-detail-sheet";
 import { CaseBillingSettingsDialog } from "@/components/case-billing-settings-dialog";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/contexts/locale-context";
+import type { TranslationKey } from "@/i18n";
 
-const STATUS_LABELS: Record<string, string> = {
-  draft: "Draft",
-  sent: "Sent",
-  partially_paid: "Partially paid",
-  paid: "Paid",
-  overdue: "Overdue",
-  void: "Void",
+const STATUS_KEYS: Record<string, TranslationKey> = {
+  draft: "caseBilling.status.draft",
+  sent: "caseBilling.status.sent",
+  partially_paid: "caseBilling.status.partiallyPaid",
+  paid: "caseBilling.status.paid",
+  overdue: "caseBilling.status.overdue",
+  void: "caseBilling.status.void",
 };
 
 function money(n: number | null | undefined) {
@@ -39,6 +41,7 @@ function formatDuration(minutes: number | null) {
 }
 
 export function CaseBillingTab({ caseId, role }: { caseId: string; role: string | null }) {
+  const { t } = useLocale();
   const queryClient = useQueryClient();
   const fetchTimeEntries = useServerFn(getCaseTimeEntries);
   const fetchExpenses = useServerFn(getCaseExpenses);
@@ -82,7 +85,7 @@ export function CaseBillingTab({ caseId, role }: { caseId: string; role: string 
   const stopMutation = useMutation({
     mutationFn: (timeEntryId: string) => stopTimerFn({ data: { timeEntryId } }),
     onSuccess: () => {
-      toast.success("Timer stopped");
+      toast.success(t("caseBilling.timerStopped"));
       queryClient.invalidateQueries({ queryKey: ["running-timer"] });
       queryClient.invalidateQueries({ queryKey: ["case-time-entries", caseId] });
     },
@@ -94,7 +97,7 @@ export function CaseBillingTab({ caseId, role }: { caseId: string; role: string 
       const { url } = await getReceiptUrl({ data: { expenseId } });
       window.open(url, "_blank", "noopener,noreferrer");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not open receipt.");
+      toast.error(e instanceof Error ? e.message : t("caseBilling.receiptError"));
     }
   }
 
@@ -104,7 +107,7 @@ export function CaseBillingTab({ caseId, role }: { caseId: string; role: string 
         <Card className="flex flex-wrap items-center justify-between gap-3 border-tag-blue/30 bg-tag-blue/[0.06] p-4">
           <div className="flex items-center gap-2 text-sm text-foreground">
             <Clock className="size-4 animate-pulse text-tag-blue" />
-            Timer running — {runningTimer.description}
+            {t("caseBilling.timerRunning", { description: runningTimer.description })}
           </div>
           <Button
             type="button"
@@ -115,7 +118,7 @@ export function CaseBillingTab({ caseId, role }: { caseId: string; role: string 
             disabled={stopMutation.isPending}
           >
             <Square className="size-3.5" />
-            {stopMutation.isPending ? "Stopping…" : "Stop timer"}
+            {stopMutation.isPending ? t("caseBilling.stopping") : t("caseBilling.stopTimer")}
           </Button>
         </Card>
       ) : null}
@@ -127,9 +130,9 @@ export function CaseBillingTab({ caseId, role }: { caseId: string; role: string 
           onValueChange={(v) => v && setSection(v as typeof section)}
           className="rounded-xl border border-white/[0.08] bg-[rgba(18,18,20,0.72)] p-1"
         >
-          <ToggleGroupItem value="time">Time</ToggleGroupItem>
-          <ToggleGroupItem value="expenses">Expenses</ToggleGroupItem>
-          <ToggleGroupItem value="invoices">Invoices</ToggleGroupItem>
+          <ToggleGroupItem value="time">{t("caseBilling.time")}</ToggleGroupItem>
+          <ToggleGroupItem value="expenses">{t("caseBilling.expenses")}</ToggleGroupItem>
+          <ToggleGroupItem value="invoices">{t("caseBilling.invoices")}</ToggleGroupItem>
         </ToggleGroup>
 
         {canManage ? (
@@ -137,12 +140,12 @@ export function CaseBillingTab({ caseId, role }: { caseId: string; role: string 
             {section === "time" ? (
               <Button size="sm" className="gap-1.5" onClick={() => setTimeSheetOpen(true)}>
                 <Plus className="size-3.5" />
-                Log time
+                {t("caseBilling.logTime")}
               </Button>
             ) : section === "expenses" ? (
               <Button size="sm" className="gap-1.5" onClick={() => setExpenseSheetOpen(true)}>
                 <Plus className="size-3.5" />
-                Log expense
+                {t("caseBilling.logExpense")}
               </Button>
             ) : (
               <>
@@ -154,12 +157,12 @@ export function CaseBillingTab({ caseId, role }: { caseId: string; role: string 
                     onClick={() => setBillingSettingsOpen(true)}
                   >
                     <Settings className="size-3.5" />
-                    Billing settings
+                    {t("caseBilling.settings")}
                   </Button>
                 ) : null}
                 <Button size="sm" className="gap-1.5" onClick={() => setGenerateOpen(true)}>
                   <FileText className="size-3.5" />
-                  Generate invoice
+                  {t("caseBilling.generateInvoice")}
                 </Button>
               </>
             )}
@@ -169,10 +172,10 @@ export function CaseBillingTab({ caseId, role }: { caseId: string; role: string 
 
       {section === "time" ? (
         timeEntriesQuery.isLoading ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">Loading time entries…</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">{t("caseBilling.loadingTime")}</p>
         ) : !timeEntriesQuery.data || timeEntriesQuery.data.length === 0 ? (
           <Card className="p-6 text-center">
-            <p className="text-sm text-muted-foreground">No time logged yet.</p>
+            <p className="text-sm text-muted-foreground">{t("caseBilling.noTime")}</p>
           </Card>
         ) : (
           <Card className="overflow-hidden p-0">
@@ -180,11 +183,11 @@ export function CaseBillingTab({ caseId, role }: { caseId: string; role: string 
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-white/[0.06] text-[10px] uppercase tracking-wider text-muted-foreground">
-                    <th className="px-4 py-2.5 font-medium">Description</th>
-                    <th className="px-4 py-2.5 font-medium">Timekeeper</th>
-                    <th className="px-4 py-2.5 font-medium">Date</th>
-                    <th className="px-4 py-2.5 text-right font-medium">Duration</th>
-                    <th className="px-4 py-2.5 text-right font-medium">Status</th>
+                    <th className="px-4 py-2.5 font-medium">{t("caseBilling.description")}</th>
+                    <th className="px-4 py-2.5 font-medium">{t("caseBilling.timekeeper")}</th>
+                    <th className="px-4 py-2.5 font-medium">{t("caseBilling.date")}</th>
+                    <th className="px-4 py-2.5 text-right font-medium">{t("caseBilling.duration")}</th>
+                    <th className="px-4 py-2.5 text-right font-medium">{t("caseLifecycle.status")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -194,14 +197,14 @@ export function CaseBillingTab({ caseId, role }: { caseId: string; role: string 
                         {e.description}
                         {!e.is_billable ? (
                           <Pill className="ml-2 bg-white/[0.06] text-[10px] text-muted-foreground">
-                            Non-billable
+                            {t("caseBilling.nonBillable")}
                           </Pill>
                         ) : null}
                       </td>
                       <td className="px-4 py-2.5 text-muted-foreground">{e.timekeeper_name ?? "—"}</td>
                       <td className="px-4 py-2.5 text-muted-foreground">{e.entry_date}</td>
                       <td className="px-4 py-2.5 text-right tabular-nums text-foreground">
-                        {e.timer_started_at ? "running…" : formatDuration(e.duration_minutes)}
+                        {e.timer_started_at ? t("caseBilling.running") : formatDuration(e.duration_minutes)}
                       </td>
                       <td className="px-4 py-2.5 text-right text-xs text-muted-foreground">{e.status}</td>
                     </tr>
@@ -215,10 +218,10 @@ export function CaseBillingTab({ caseId, role }: { caseId: string; role: string 
 
       {section === "expenses" ? (
         expensesQuery.isLoading ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">Loading expenses…</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">{t("caseBilling.loadingExpenses")}</p>
         ) : !expensesQuery.data || expensesQuery.data.length === 0 ? (
           <Card className="p-6 text-center">
-            <p className="text-sm text-muted-foreground">No expenses logged yet.</p>
+            <p className="text-sm text-muted-foreground">{t("caseBilling.noExpenses")}</p>
           </Card>
         ) : (
           <Card className="overflow-hidden p-0">
@@ -226,10 +229,10 @@ export function CaseBillingTab({ caseId, role }: { caseId: string; role: string 
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-white/[0.06] text-[10px] uppercase tracking-wider text-muted-foreground">
-                    <th className="px-4 py-2.5 font-medium">Description</th>
-                    <th className="px-4 py-2.5 font-medium">Type</th>
-                    <th className="px-4 py-2.5 font-medium">Date</th>
-                    <th className="px-4 py-2.5 text-right font-medium">Amount</th>
+                    <th className="px-4 py-2.5 font-medium">{t("caseBilling.description")}</th>
+                    <th className="px-4 py-2.5 font-medium">{t("caseBilling.type")}</th>
+                    <th className="px-4 py-2.5 font-medium">{t("caseBilling.date")}</th>
+                    <th className="px-4 py-2.5 text-right font-medium">{t("caseBilling.amount")}</th>
                     <th className="px-4 py-2.5" />
                   </tr>
                 </thead>
@@ -238,7 +241,7 @@ export function CaseBillingTab({ caseId, role }: { caseId: string; role: string 
                     <tr key={x.id} className="border-b border-white/[0.04] last:border-0">
                       <td className="px-4 py-2.5 text-foreground/90">{x.description}</td>
                       <td className="px-4 py-2.5 text-muted-foreground">
-                        {x.expense_type === "hard_cost" ? "Hard cost" : "Soft cost"}
+                        {x.expense_type === "hard_cost" ? t("caseBilling.hardCost") : t("caseBilling.softCost")}
                       </td>
                       <td className="px-4 py-2.5 text-muted-foreground">{x.expense_date}</td>
                       <td className="px-4 py-2.5 text-right tabular-nums text-foreground">{money(x.amount)}</td>
@@ -250,7 +253,7 @@ export function CaseBillingTab({ caseId, role }: { caseId: string; role: string 
                             className="inline-flex items-center gap-1 text-xs text-tag-blue hover:underline"
                           >
                             <Receipt className="size-3.5" />
-                            Receipt
+                            {t("caseBilling.receipt")}
                           </button>
                         ) : null}
                       </td>
@@ -265,10 +268,10 @@ export function CaseBillingTab({ caseId, role }: { caseId: string; role: string 
 
       {section === "invoices" ? (
         invoicesQuery.isLoading ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">Loading invoices…</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">{t("caseBilling.loadingInvoices")}</p>
         ) : !invoicesQuery.data || invoicesQuery.data.length === 0 ? (
           <Card className="p-6 text-center">
-            <p className="text-sm text-muted-foreground">No invoices yet.</p>
+            <p className="text-sm text-muted-foreground">{t("caseBilling.noInvoices")}</p>
           </Card>
         ) : (
           <Card className="overflow-hidden p-0">
@@ -276,11 +279,11 @@ export function CaseBillingTab({ caseId, role }: { caseId: string; role: string 
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-white/[0.06] text-[10px] uppercase tracking-wider text-muted-foreground">
-                    <th className="px-4 py-2.5 font-medium">Number</th>
-                    <th className="px-4 py-2.5 font-medium">Status</th>
-                    <th className="px-4 py-2.5 font-medium">Due</th>
-                    <th className="px-4 py-2.5 text-right font-medium">Total</th>
-                    <th className="px-4 py-2.5 text-right font-medium">Paid</th>
+                    <th className="px-4 py-2.5 font-medium">{t("caseBilling.number")}</th>
+                    <th className="px-4 py-2.5 font-medium">{t("caseLifecycle.status")}</th>
+                    <th className="px-4 py-2.5 font-medium">{t("caseBilling.due")}</th>
+                    <th className="px-4 py-2.5 text-right font-medium">{t("caseBilling.total")}</th>
+                    <th className="px-4 py-2.5 text-right font-medium">{t("caseBilling.paid")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -302,7 +305,7 @@ export function CaseBillingTab({ caseId, role }: { caseId: string; role: string 
                                 : "bg-white/[0.06] text-muted-foreground",
                           )}
                         >
-                          {STATUS_LABELS[inv.status] ?? inv.status}
+                          {STATUS_KEYS[inv.status] ? t(STATUS_KEYS[inv.status]) : inv.status}
                         </Pill>
                       </td>
                       <td className="px-4 py-2.5 text-muted-foreground">{inv.due_date ?? "—"}</td>

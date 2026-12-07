@@ -28,34 +28,24 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/contexts/locale-context";
+import type { TranslationKey } from "@/i18n";
 
-const ROLE_LABELS: Record<string, string> = {
-  super_admin: "Super Admin",
-  admin: "Admin",
-  senior_lawyer: "Senior Lawyer",
-  junior_lawyer: "Junior Lawyer",
-  support: "Support",
+const LEVEL_KEYS: Record<string, TranslationKey> = {
+  full: "caseAccess.level.full",
+  read_only: "caseAccess.level.readOnly",
+  none: "caseAccess.level.none",
 };
 
-const LEVEL_LABELS: Record<string, string> = {
-  full: "Full",
-  read_only: "Read only",
-  none: "No access",
-};
-
-const FOLDERS: { code: string; name: string }[] = [
-  { code: "01", name: "Client Documents" },
-  { code: "02", name: "Correspondence" },
-  { code: "03", name: "Internal Drafts" },
-  { code: "04", name: "Approved Documents" },
-  { code: "05", name: "Court Filings" },
-  { code: "06", name: "Research and Notes" },
-  { code: "07", name: "Billing" },
+const FOLDERS: { code: string; key: TranslationKey }[] = [
+  { code: "01", key: "caseAccess.folder.clientDocuments" },
+  { code: "02", key: "caseAccess.folder.correspondence" },
+  { code: "03", key: "caseAccess.folder.internalDrafts" },
+  { code: "04", key: "caseAccess.folder.approvedDocuments" },
+  { code: "05", key: "caseAccess.folder.courtFilings" },
+  { code: "06", key: "caseAccess.folder.researchNotes" },
+  { code: "07", key: "caseAccess.folder.billing" },
 ];
-
-const FOLDER_NAME: Record<string, string> = Object.fromEntries(
-  FOLDERS.map((f) => [f.code, f.name]),
-);
 
 type OverrideChoice = "default" | "full" | "read_only" | "none";
 
@@ -65,13 +55,16 @@ const BTN_SOFT =
 const BTN_LIGHT =
   "inline-flex h-9 items-center justify-center gap-2 rounded-xl border-0 bg-gradient-to-b from-[#F8F8F8] to-[#D4D4D4] px-4 text-xs font-semibold text-[#14161a] shadow-[0_8px_20px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.85)] transition-[filter,transform] hover:brightness-110 hover:text-[#14161a] active:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:text-[#14161a]";
 
-function formatScope(scope: string | null): string {
+function formatScope(scope: string | null, t: (key: TranslationKey) => string): string {
   const codes = (scope ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  if (codes.length === 0) return "All folders";
-  return codes.map((c) => FOLDER_NAME[c] ?? c).join(", ");
+  if (codes.length === 0) return t("caseAccess.allFolders");
+  return codes.map((c) => {
+    const folder = FOLDERS.find((f) => f.code === c);
+    return folder ? t(folder.key) : c;
+  }).join("، ");
 }
 
 function LevelChip({
@@ -81,7 +74,8 @@ function LevelChip({
   level: string;
   muted?: boolean;
 }) {
-  const label = LEVEL_LABELS[level] ?? level;
+  const { t } = useLocale();
+  const label = LEVEL_KEYS[level] ? t(LEVEL_KEYS[level]) : level;
   if (muted) {
     return (
       <span className="text-sm text-muted-foreground">{label}</span>
@@ -111,6 +105,7 @@ function initials(name: string | null) {
 }
 
 export function CaseAccessTab({ caseId }: { caseId: string }) {
+  const { t } = useLocale();
   const queryClient = useQueryClient();
   const fetchMatrix = useServerFn(getCaseAccessMatrix);
   const setOverride = useServerFn(setCaseAccessOverride);
@@ -153,7 +148,7 @@ export function CaseAccessTab({ caseId }: { caseId: string }) {
         await clearOverride({
           data: { caseId, targetUserId: editing.user_id },
         });
-        toast.success("Override removed — reverted to role default.");
+        toast.success(t("caseAccess.toast.reset"));
       } else {
         await setOverride({
           data: {
@@ -166,8 +161,8 @@ export function CaseAccessTab({ caseId }: { caseId: string }) {
         });
         toast.success(
           choice === "none"
-            ? "Access revoked. The user is signed out of this matter immediately."
-            : "Access updated — takes effect immediately.",
+            ? t("caseAccess.toast.revoked")
+            : t("caseAccess.toast.updated"),
         );
       }
       await queryClient.invalidateQueries({ queryKey: ["case-access", caseId] });
@@ -175,7 +170,7 @@ export function CaseAccessTab({ caseId }: { caseId: string }) {
       await queryClient.invalidateQueries({ queryKey: ["case-stages", caseId] });
       setEditing(null);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not update access.");
+      toast.error(e instanceof Error ? e.message : t("caseAccess.toast.error"));
     } finally {
       setSaving(false);
     }
@@ -191,27 +186,26 @@ export function CaseAccessTab({ caseId }: { caseId: string }) {
             </span>
             <div>
               <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-tag-blue/85">
-                Permissions
+                {t("caseAccess.eyebrow")}
               </p>
               <h3 className="text-base font-semibold tracking-tight text-foreground">
-                Team access
+                {t("caseAccess.title")}
               </h3>
             </div>
           </div>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Effective access for each person on this case. Overrides apply
-            immediately through row-level security.
+            {t("caseAccess.description")}
           </p>
         </div>
 
         {isLoading ? (
           <p className="px-5 py-10 text-center text-sm text-muted-foreground">
-            Loading access…
+            {t("caseAccess.loading")}
           </p>
         ) : null}
         {error && !isLoading ? (
           <p className="px-5 py-10 text-center text-sm text-destructive">
-            Could not load access matrix.
+            {t("caseAccess.loadError")}
           </p>
         ) : null}
 
@@ -220,12 +214,12 @@ export function CaseAccessTab({ caseId }: { caseId: string }) {
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead>
                 <tr className="border-b border-white/[0.06] text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                  <th className="px-5 py-3 font-medium">Member</th>
-                  <th className="px-5 py-3 font-medium">Role default</th>
-                  <th className="px-5 py-3 font-medium">Override</th>
-                  <th className="px-5 py-3 font-medium">Effective</th>
-                  <th className="px-5 py-3 font-medium">Folder scope</th>
-                  <th className="px-5 py-3 text-right font-medium">Actions</th>
+                  <th className="px-5 py-3 font-medium">{t("caseAccess.member")}</th>
+                  <th className="px-5 py-3 font-medium">{t("caseAccess.roleDefault")}</th>
+                  <th className="px-5 py-3 font-medium">{t("caseAccess.override")}</th>
+                  <th className="px-5 py-3 font-medium">{t("caseAccess.effective")}</th>
+                  <th className="px-5 py-3 font-medium">{t("caseAccess.folderScope")}</th>
+                  <th className="px-5 py-3 text-right font-medium">{t("caseAccess.actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -244,19 +238,19 @@ export function CaseAccessTab({ caseId }: { caseId: string }) {
                             {row.full_name ?? "—"}
                             {!row.is_active ? (
                               <span className="ml-2 text-[11px] font-normal text-muted-foreground">
-                                Inactive
+                                {t("caseAccess.inactive")}
                               </span>
                             ) : null}
                           </div>
                           <div className="truncate text-xs text-muted-foreground">
-                            {ROLE_LABELS[row.role ?? ""] ?? row.role ?? "—"}
+                            {row.role ? t((`role.${row.role}`) as TranslationKey) : "—"}
                           </div>
                         </div>
                       </div>
                     </td>
                     <td className="px-5 py-3.5">
                       <span className="text-sm text-muted-foreground">
-                        {LEVEL_LABELS[row.role_default] ?? row.role_default}
+                        {LEVEL_KEYS[row.role_default] ? t(LEVEL_KEYS[row.role_default]) : row.role_default}
                       </span>
                     </td>
                     <td className="px-5 py-3.5">
@@ -271,7 +265,7 @@ export function CaseAccessTab({ caseId }: { caseId: string }) {
                     </td>
                     <td className="px-5 py-3.5">
                       <span className="text-sm text-muted-foreground">
-                        {formatScope(row.folder_scope)}
+                        {formatScope(row.folder_scope, t)}
                       </span>
                     </td>
                     <td className="px-5 py-3.5 text-right">
@@ -284,7 +278,7 @@ export function CaseAccessTab({ caseId }: { caseId: string }) {
                           onClick={() => openEditor(row)}
                         >
                           <Pencil className="size-3.5" />
-                          Edit
+                          {t("caseAccess.edit")}
                         </button>
                       )}
                     </td>
@@ -303,17 +297,17 @@ export function CaseAccessTab({ caseId }: { caseId: string }) {
               <span className="flex size-8 items-center justify-center rounded-xl border border-tag-blue/30 bg-tag-blue/15 text-tag-blue">
                 <ShieldCheck className="size-4" />
               </span>
-              Edit case access
+              {t("caseAccess.editTitle")}
             </DialogTitle>
             <DialogDescription>
               {editing?.full_name} ·{" "}
-              {ROLE_LABELS[editing?.role ?? ""] ?? editing?.role}
+              {editing?.role ? t((`role.${editing.role}`) as TranslationKey) : ""}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Access level</Label>
+              <Label>{t("caseAccess.levelLabel")}</Label>
               <Select
                 value={choice}
                 onValueChange={(v) => setChoice(v as OverrideChoice)}
@@ -323,27 +317,25 @@ export function CaseAccessTab({ caseId }: { caseId: string }) {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="default">
-                    Role default ({LEVEL_LABELS[editing?.role_default ?? "none"]})
+                    {t("caseAccess.defaultOption", { level: t(LEVEL_KEYS[editing?.role_default ?? "none"]) })}
                   </SelectItem>
-                  <SelectItem value="full">Full access</SelectItem>
-                  <SelectItem value="read_only">Read only</SelectItem>
-                  <SelectItem value="none">Restrict — no access</SelectItem>
+                  <SelectItem value="full">{t("caseAccess.fullAccess")}</SelectItem>
+                  <SelectItem value="read_only">{t("caseAccess.level.readOnly")}</SelectItem>
+                  <SelectItem value="none">{t("caseAccess.restrict")}</SelectItem>
                 </SelectContent>
               </Select>
               {choice === "none" ? (
                 <p className="text-xs text-muted-foreground">
-                  Blocks this user even if their role would normally grant access.
-                  They are signed out of this case immediately.
+                  {t("caseAccess.restrictHelp")}
                 </p>
               ) : null}
             </div>
 
             {(choice === "full" || choice === "read_only") && (
               <div className="space-y-2">
-                <Label>Folder scope</Label>
+                <Label>{t("caseAccess.folderScope")}</Label>
                 <p className="text-xs text-muted-foreground">
-                  Leave all unchecked for every folder this user can reach, or
-                  select specific folders to narrow access.
+                  {t("caseAccess.folderHelp")}
                 </p>
                 <div className="grid grid-cols-1 gap-2 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 sm:grid-cols-2">
                   {FOLDERS.map((f) => (
@@ -356,7 +348,7 @@ export function CaseAccessTab({ caseId }: { caseId: string }) {
                         onCheckedChange={(c) => toggleFolder(f.code, c === true)}
                       />
                       <span className="text-foreground/90">
-                        <span className="text-tag-blue/80">{f.code}</span> {f.name}
+                      <span className="text-tag-blue/80">{f.code}</span> {t(f.key)}
                       </span>
                     </label>
                   ))}
@@ -365,12 +357,12 @@ export function CaseAccessTab({ caseId }: { caseId: string }) {
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="access-note">Note (optional)</Label>
+              <Label htmlFor="access-note">{t("caseAccess.noteOptional")}</Label>
               <Textarea
                 id="access-note"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Reason for this change"
+                placeholder={t("caseAccess.notePlaceholder")}
                 rows={2}
                 className="rounded-xl border-white/[0.1] bg-black/20"
               />
@@ -384,7 +376,7 @@ export function CaseAccessTab({ caseId }: { caseId: string }) {
               onClick={() => setEditing(null)}
               disabled={saving}
             >
-              Cancel
+              {t("users.cancel")}
             </button>
             <button
               type="button"
@@ -392,7 +384,7 @@ export function CaseAccessTab({ caseId }: { caseId: string }) {
               onClick={() => void handleSave()}
               disabled={saving}
             >
-              {saving ? "Saving…" : "Save access"}
+              {saving ? t("caseAccess.saving") : t("caseAccess.save")}
             </button>
           </DialogFooter>
         </DialogContent>

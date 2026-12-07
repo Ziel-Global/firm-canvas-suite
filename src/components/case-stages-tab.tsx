@@ -42,6 +42,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag } from "@/i18n";
 
 const FIELD_CLASS =
   "border-border bg-surface shadow-none focus-visible:ring-1 focus-visible:ring-white/15";
@@ -61,34 +63,28 @@ function toIsoDate(date: Date | undefined): string | null {
   return `${y}-${m}-${d}`;
 }
 
-const STATUS_TAG: Record<
-  string,
-  { label: string; color: "high" | "medium" | "low" | "purple" | "blue" | "sand" | "green" }
-> = {
-  pending: { label: "Pending", color: "low" },
-  active: { label: "Active", color: "blue" },
-  complete: { label: "Complete", color: "green" },
-  returned: { label: "Returned", color: "high" },
+const STATUS_TAG: Record<string, { key: string; color: "high" | "low" | "blue" | "green" }> = {
+  pending: { key: "caseStages.status.pending", color: "low" },
+  active: { key: "caseStages.status.active", color: "blue" },
+  complete: { key: "caseStages.status.complete", color: "green" },
+  returned: { key: "caseStages.status.returned", color: "high" },
 };
 
-function formatDate(value: string | null) {
+const STAGE_NAME_KEYS = {
+  "client intake": "dashboard.stage.clientIntake",
+  "no active stage": "dashboard.stage.noActiveStage",
+  "principal approval": "dashboard.stage.principalApproval",
+  "case research": "dashboard.stage.caseResearch",
+  "research & compliance check": "dashboard.stage.researchCompliance",
+} as const;
+
+function formatDate(value: string | null, locale: string) {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString(undefined, {
+  return new Date(value).toLocaleDateString(locale, {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
-}
-
-function formatStatus(status: string | null) {
-  if (!status) return "Pending";
-  if (status === "active") return "Active";
-  if (status === "complete") return "Complete";
-  if (status === "returned") return "Returned";
-  return status
-    .split("_")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
 }
 
 function StepIcon({ status }: { status: string | null }) {
@@ -104,6 +100,8 @@ export function CaseStagesTab({
   caseId: string;
   initialStageId?: string | null;
 }) {
+  const { t, locale } = useLocale();
+  const dateLocale = localeTag[locale];
   const fetchStages = useServerFn(getCaseStages);
   const { data: stages, isLoading } = useQuery({
     queryKey: ["case-stages", caseId],
@@ -141,19 +139,16 @@ export function CaseStagesTab({
   };
 
   if (isLoading) {
-    return <Card className="p-6 text-sm text-muted-foreground">Loading stages…</Card>;
+    return <Card className="p-6 text-sm text-muted-foreground">{t("caseStages.loading")}</Card>;
   }
 
   if (!stages || stages.length === 0) {
     return (
       <div className="space-y-4">
         <Card className="p-6">
-          <h3 className="text-sm font-semibold text-foreground">Stages</h3>
+          <h3 className="text-sm font-semibold text-foreground">{t("caseDetail.tab.stages")}</h3>
           <p className="mt-2 text-sm text-muted-foreground">
-            This matter has no workflow stages yet.
-            {canManage
-              ? " Add stages and set each deadline here — nothing is created automatically."
-              : " An admin needs to add stages and deadlines for this matter."}
+            {t("caseStages.empty")}{" "}{canManage ? t("caseStages.emptyAdmin") : t("caseStages.emptyMember")}
           </p>
           {canManage ? (
             <Button
@@ -162,7 +157,7 @@ export function CaseStagesTab({
               onClick={() => setAdding(true)}
             >
               <Plus className="size-4" />
-              Add stage
+              {t("caseStages.addStage")}
             </Button>
           ) : null}
         </Card>
@@ -188,8 +183,8 @@ export function CaseStagesTab({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           {canManage
-            ? "Set each stage deadline manually. Calendar deadline events update when you save a date."
-            : "Stage progress and deadlines for this matter."}
+            ? t("caseStages.instructionsAdmin")
+            : t("caseStages.instructions")}
         </p>
         {canManage ? (
           <Button
@@ -199,7 +194,7 @@ export function CaseStagesTab({
             onClick={() => setAdding((v) => !v)}
           >
             <Plus className="size-3.5" />
-            {adding ? "Hide form" : "Add stage"}
+            {adding ? t("caseStages.hideForm") : t("caseStages.addStage")}
           </Button>
         ) : null}
       </div>
@@ -256,12 +251,16 @@ export function CaseStagesTab({
                         isSelected ? "text-foreground" : "text-muted-foreground",
                       )}
                     >
-                      {stage.name ?? `Stage ${idx + 1}`}
+                      {stage.name
+                        ? (STAGE_NAME_KEYS[stage.name.trim().toLowerCase() as keyof typeof STAGE_NAME_KEYS]
+                            ? t(STAGE_NAME_KEYS[stage.name.trim().toLowerCase() as keyof typeof STAGE_NAME_KEYS])
+                            : stage.name)
+                        : t("caseStages.numbered", { number: idx + 1 })}
                     </span>
                     <div className="space-y-0.5 text-xs text-muted-foreground">
-                      <MetaLine label="Assignee" value={stage.assignee_name ?? "Unassigned"} />
-                      <MetaLine label="Status" value={formatStatus(stage.status)} />
-                      <MetaLine label="Deadline" value={formatDate(stage.deadline)} />
+                      <MetaLine label={t("caseStages.assignee")} value={stage.assignee_name ?? t("cases.unassigned")} />
+                      <MetaLine label={t("caseLifecycle.status")} value={t(STATUS_TAG[stage.status ?? "pending"]?.key as never)} />
+                      <MetaLine label={t("caseStages.deadline")} value={formatDate(stage.deadline, dateLocale)} />
                     </div>
                   </div>
                 </button>
@@ -316,6 +315,7 @@ function AddStageCard({
   onCancel: () => void;
   onCreated: (id: string) => void;
 }) {
+  const { t } = useLocale();
   const create = useServerFn(createCaseStage);
   const [name, setName] = useState("");
   const [deadline, setDeadline] = useState<Date | undefined>();
@@ -332,7 +332,7 @@ function AddStageCard({
         },
       }),
     onSuccess: (result) => {
-      toast.success("Stage added.");
+      toast.success(t("caseStages.toast.added"));
       onCreated(result.id);
     },
     onError: (e: Error) => toast.error(e.message),
@@ -341,30 +341,30 @@ function AddStageCard({
   return (
     <Card className="space-y-4 p-5">
       <div>
-        <h3 className="text-sm font-semibold text-foreground">New stage</h3>
+        <h3 className="text-sm font-semibold text-foreground">{t("caseStages.newStage")}</h3>
         <p className="mt-1 text-xs text-muted-foreground">
-          Name the stage and set its deadline. Leave the date empty if it is not fixed yet.
+          {t("caseStages.newStageHelp")}
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="new-stage-name">Stage name</Label>
+          <Label htmlFor="new-stage-name">{t("caseStages.stageName")}</Label>
           <Input
             id="new-stage-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Drafting, Filing, Hearing"
+            placeholder={t("caseStages.stageNamePlaceholder")}
             className={FIELD_CLASS}
           />
         </div>
         <div className="space-y-1.5">
-          <Label>Deadline</Label>
+          <Label>{t("caseStages.deadline")}</Label>
           <div className="flex flex-wrap items-center gap-2">
             <DarkDatePicker
               value={deadline}
               onChange={setDeadline}
               className={cn("flex-1", FIELD_CLASS)}
-              placeholder="Set deadline"
+              placeholder={t("caseStages.setDeadline")}
             />
             {deadline ? (
               <Button
@@ -373,20 +373,20 @@ function AddStageCard({
                 size="sm"
                 onClick={() => setDeadline(undefined)}
               >
-                Clear
+                {t("caseStages.clear")}
               </Button>
             ) : null}
           </div>
         </div>
         <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="new-stage-notes">Notes (optional)</Label>
+          <Label htmlFor="new-stage-notes">{t("caseStages.notesOptional")}</Label>
           <Textarea
             id="new-stage-notes"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={2}
             className={FIELD_CLASS}
-            placeholder="Internal notes for this stage…"
+            placeholder={t("caseStages.notesPlaceholder")}
           />
         </div>
       </div>
@@ -401,10 +401,10 @@ function AddStageCard({
           ) : (
             <Plus className="size-4" />
           )}
-          Save stage
+          {t("caseStages.saveStage")}
         </Button>
         <Button type="button" variant="ghost" onClick={onCancel} disabled={mutation.isPending}>
-          Cancel
+          {t("users.cancel")}
         </Button>
       </div>
     </Card>
@@ -428,6 +428,8 @@ function StageDetail({
   isSuperAdmin: boolean;
   onChanged: () => void;
 }) {
+  const { t, locale } = useLocale();
+  const dateLocale = localeTag[locale];
   const status = stage.status ?? "pending";
   const tag = STATUS_TAG[status] ?? STATUS_TAG.pending;
   const NONE = "__none__";
@@ -476,7 +478,7 @@ function StageDetail({
         },
       }),
     onSuccess: () => {
-      toast.success("Stage marked complete. The next assignee was notified.");
+      toast.success(t("caseStages.toast.completed"));
       setNotes("");
       onChanged();
     },
@@ -486,7 +488,7 @@ function StageDetail({
   const returnMutation = useMutation({
     mutationFn: () => sendBack({ data: { caseId, stageId: stage.id, comments } }),
     onSuccess: () => {
-      toast.success("Stage returned to the previous assignee.");
+      toast.success(t("caseStages.toast.returned"));
       setComments("");
       setReturning(false);
       onChanged();
@@ -503,7 +505,7 @@ function StageDetail({
         },
       }),
     onSuccess: () => {
-      toast.success("Stage assignee updated.");
+      toast.success(t("caseStages.toast.assigneeUpdated"));
       onChanged();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -520,7 +522,7 @@ function StageDetail({
         },
       }),
     onSuccess: () => {
-      toast.success("Stage details saved.");
+      toast.success(t("caseStages.toast.saved"));
       onChanged();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -529,7 +531,7 @@ function StageDetail({
   const deleteMutation = useMutation({
     mutationFn: () => removeStage({ data: { stageId: stage.id } }),
     onSuccess: () => {
-      toast.success("Stage removed.");
+      toast.success(t("caseStages.toast.removed"));
       onChanged();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -549,10 +551,10 @@ function StageDetail({
     <Card className="space-y-5 border-white/[0.08] bg-[rgba(18,18,20,0.78)] p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-lg font-semibold text-foreground">
-          {canAssign ? "Stage details" : (stage.name ?? "Stage")}
+          {canAssign ? t("caseStages.details") : (stage.name ?? t("caseStages.stage"))}
         </h3>
         <div className="flex flex-wrap items-center gap-2">
-          <Tag color={tag.color}>{tag.label}</Tag>
+          <Tag color={tag.color}>{t(tag.key as never)}</Tag>
           {canDelete ? (
             <Button
               type="button"
@@ -563,7 +565,7 @@ function StageDetail({
               onClick={() => {
                 if (
                   window.confirm(
-                    `Remove stage “${stage.name ?? "Untitled"}”? This cannot be undone.`,
+                    t("caseStages.confirmRemove", { name: stage.name ?? t("caseStages.stage") }),
                   )
                 ) {
                   deleteMutation.mutate();
@@ -575,7 +577,7 @@ function StageDetail({
               ) : (
                 <Trash2 className="size-3.5" />
               )}
-              Delete
+              {t("caseStages.delete")}
             </Button>
           ) : null}
         </div>
@@ -584,22 +586,24 @@ function StageDetail({
       {canAssign ? (
         <div className="space-y-4 rounded-card border border-border bg-frame/40 p-4">
           <div className="space-y-1.5">
-            <Label htmlFor={`stage-name-${stage.id}`}>Name</Label>
+            <Label htmlFor={`stage-name-${stage.id}`}>{t("caseStages.name")}</Label>
             <Input
               id={`stage-name-${stage.id}`}
-              value={nameDraft}
+              value={nameDraft === stage.name && stage.name && STAGE_NAME_KEYS[stage.name.trim().toLowerCase() as keyof typeof STAGE_NAME_KEYS]
+                ? t(STAGE_NAME_KEYS[stage.name.trim().toLowerCase() as keyof typeof STAGE_NAME_KEYS])
+                : nameDraft}
               onChange={(e) => setNameDraft(e.target.value)}
               className={FIELD_CLASS}
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Deadline</Label>
+            <Label>{t("caseStages.deadline")}</Label>
             <div className="flex flex-wrap items-center gap-2">
               <DarkDatePicker
                 value={deadlineDraft}
                 onChange={setDeadlineDraft}
                 className={cn("min-w-[14rem] flex-1", FIELD_CLASS)}
-                placeholder="Set deadline"
+                placeholder={t("caseStages.setDeadline")}
               />
               {deadlineDraft ? (
                 <Button
@@ -608,24 +612,23 @@ function StageDetail({
                   size="sm"
                   onClick={() => setDeadlineDraft(undefined)}
                 >
-                  Clear
+                  {t("caseStages.clear")}
                 </Button>
               ) : null}
             </div>
             <p className="text-xs text-muted-foreground">
-              Must fall before the next stage’s deadline (and after the previous
-              one) when those dates are set.
+              {t("caseStages.deadlineHelp")}
             </p>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor={`stage-notes-${stage.id}`}>Notes</Label>
+            <Label htmlFor={`stage-notes-${stage.id}`}>{t("caseStages.notesOptional")}</Label>
             <Textarea
               id={`stage-notes-${stage.id}`}
               value={stageNotesDraft}
               onChange={(e) => setStageNotesDraft(e.target.value)}
               rows={3}
               className={FIELD_CLASS}
-              placeholder="Internal notes for this stage…"
+              placeholder={t("caseStages.notesPlaceholder")}
             />
           </div>
           {detailsDirty ? (
@@ -640,22 +643,22 @@ function StageDetail({
               ) : (
                 <Check className="size-3.5" />
               )}
-              Save stage details
+              {t("caseStages.saveDetails")}
             </Button>
           ) : null}
         </div>
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field icon={<User className="size-4" />} label="Assignee">
+        <Field icon={<User className="size-4" />} label={t("caseStages.assignee")}>
           {canAssign ? (
             <div className="space-y-2">
               <Select value={assigneeDraft} onValueChange={setAssigneeDraft}>
                 <SelectTrigger className="border-border bg-surface">
-                  <SelectValue placeholder="Assign someone" />
+                  <SelectValue placeholder={t("caseStages.assignSomeone")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NONE}>Unassigned</SelectItem>
+                  <SelectItem value={NONE}>{t("cases.unassigned")}</SelectItem>
                   {team.map((p) => (
                     <SelectItem key={p.userId} value={p.userId}>
                       {p.fullName}
@@ -666,7 +669,7 @@ function StageDetail({
               </Select>
               {team.length === 0 ? (
                 <p className="text-xs text-muted-foreground">
-                  Add lawyers on the Team tab before assigning a stage.
+                  {t("caseStages.addTeamFirst")}
                 </p>
               ) : null}
               {assigneeDirty ? (
@@ -682,34 +685,34 @@ function StageDetail({
                   ) : (
                     <UserPlus className="size-3.5" />
                   )}
-                  Save assignee
+                  {t("caseStages.saveAssignee")}
                 </Button>
               ) : null}
             </div>
           ) : (
-            stage.assignee_name || "Unassigned"
+            stage.assignee_name || t("cases.unassigned")
           )}
         </Field>
         {!canAssign ? (
-          <Field icon={<Clock className="size-4" />} label="Deadline">
-            {formatDate(stage.deadline)}
+          <Field icon={<Clock className="size-4" />} label={t("caseStages.deadline")}>
+            {formatDate(stage.deadline, dateLocale)}
           </Field>
         ) : null}
-        <Field icon={<Clock className="size-4" />} label="Started">
-          {formatDate(stage.started_at)}
+        <Field icon={<Clock className="size-4" />} label={t("caseStages.started")}>
+          {formatDate(stage.started_at, dateLocale)}
         </Field>
-        <Field icon={<Check className="size-4" />} label="Completed">
-          {formatDate(stage.completed_at)}
+        <Field icon={<Check className="size-4" />} label={t("caseStages.completed")}>
+          {formatDate(stage.completed_at, dateLocale)}
         </Field>
       </div>
 
       <div className="space-y-1.5">
         <div className="flex items-center gap-2 text-sm font-medium text-foreground">
           <FileOutput className="size-4 text-muted-foreground" />
-          Expected output
+          {t("caseStages.expectedOutput")}
         </div>
         <p className="text-sm text-muted-foreground">
-          {stage.expected_output || "No expected output defined for this stage."}
+          {stage.expected_output || t("caseStages.noExpectedOutput")}
         </p>
       </div>
 
@@ -717,10 +720,10 @@ function StageDetail({
         <div className="space-y-1.5">
           <div className="flex items-center gap-2 text-sm font-medium text-foreground">
             <StickyNote className="size-4 text-muted-foreground" />
-            Notes
+            {t("caseStages.notesOptional")}
           </div>
           <p className="whitespace-pre-wrap text-sm text-muted-foreground">
-            {stage.notes || "No notes on this stage."}
+            {stage.notes || t("caseStages.noNotes")}
           </p>
         </div>
       ) : null}
@@ -729,26 +732,24 @@ function StageDetail({
         <div className="flex items-start gap-2 rounded-card border border-priority-high/40 bg-priority-high/10 p-4 text-sm text-foreground">
           <Lock className="mt-0.5 size-4 shrink-0 text-priority-high" />
           <p>
-            This is the <span className="font-medium">Principal Approval</span> stage. No output can
-            advance past it without the Super Admin&apos;s explicit sign-off. Only the Super Admin can
-            mark this stage complete.
+            {t("caseStages.principalLock")}
           </p>
         </div>
       )}
 
       {isActive && canAct && !principalLocked && (
         <div className="space-y-4 rounded-card border border-border bg-frame/40 p-4">
-          <h4 className="text-sm font-semibold text-foreground">Stage actions</h4>
+          <h4 className="text-sm font-semibold text-foreground">{t("caseStages.actions")}</h4>
           {!returning ? (
             <>
               <div className="space-y-1.5">
                 <Label className="text-xs font-medium text-muted-foreground">
-                  Completion notes (optional)
+                  {t("caseStages.completionNotes")}
                 </Label>
                 <Textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Summarise the work completed for this stage…"
+                  placeholder={t("caseStages.completePlaceholder")}
                   rows={3}
                   className="border-border bg-surface"
                 />
@@ -763,7 +764,7 @@ function StageDetail({
                   ) : (
                     <Check className="size-4" />
                   )}
-                  Mark complete
+                  {t("caseStages.markComplete")}
                 </Button>
                 {!isFirst && (
                   <Button
@@ -772,7 +773,7 @@ function StageDetail({
                     disabled={completeMutation.isPending}
                   >
                     <Undo2 className="size-4" />
-                    Return to previous
+                    {t("caseStages.returnPrevious")}
                   </Button>
                 )}
               </div>
@@ -781,12 +782,12 @@ function StageDetail({
             <div className="space-y-3">
               <div className="space-y-1.5">
                 <Label className="text-xs font-medium text-muted-foreground">
-                  Comments for the previous assignee
+                  {t("caseStages.previousAssigneeComments")}
                 </Label>
                 <Textarea
                   value={comments}
                   onChange={(e) => setComments(e.target.value)}
-                  placeholder="Explain what needs to change before this stage can proceed…"
+                  placeholder={t("caseStages.returnPlaceholder")}
                   rows={3}
                   className="border-border bg-surface"
                 />
@@ -802,7 +803,7 @@ function StageDetail({
                   ) : (
                     <Undo2 className="size-4" />
                   )}
-                  Return stage
+                  {t("caseStages.returnStage")}
                 </Button>
                 <Button
                   variant="ghost"
@@ -812,7 +813,7 @@ function StageDetail({
                   }}
                   disabled={returnMutation.isPending}
                 >
-                  Cancel
+                  {t("users.cancel")}
                 </Button>
               </div>
             </div>

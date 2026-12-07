@@ -128,6 +128,20 @@ const TYPE_KEYS: Record<string, TranslationKey> = {
   litigation: "dashboard.type.litigation",
 };
 
+const STAGE_NAME_KEYS: Record<string, TranslationKey> = {
+  "client intake": "dashboard.stage.clientIntake",
+  "no active stage": "dashboard.stage.noActiveStage",
+  "principal approval": "dashboard.stage.principalApproval",
+  "case research": "dashboard.stage.caseResearch",
+  "research & compliance check": "dashboard.stage.researchCompliance",
+};
+
+function localizedStageName(name: string | null, t: (key: TranslationKey) => string) {
+  if (!name) return "—";
+  const key = STAGE_NAME_KEYS[name.trim().toLowerCase()];
+  return key ? t(key) : name;
+}
+
 function formatDate(value: string | null, locale: string) {
   if (!value) return "—";
   return new Date(value).toLocaleDateString(locale, {
@@ -316,7 +330,7 @@ function CaseDetailPage() {
                   </div>
                 </RailRow>
                 <RailRow icon={CheckSquare} label={t("caseDetail.currentStage")}>
-                  {data.current_stage_name ?? "—"}
+                  {localizedStageName(data.current_stage_name, t)}
                 </RailRow>
                 <RailRow icon={Activity} label={t("caseDetail.health")}>
                   <span className="inline-flex items-center gap-2">

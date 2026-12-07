@@ -4,30 +4,29 @@ import { Activity as ActivityIcon } from "lucide-react";
 
 import { getCaseActivity } from "@/lib/cases.functions";
 import { Card } from "@/components/ui/card";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag, type TranslationKey } from "@/i18n";
 
-function actionLabel(action: string | null) {
-  switch (action) {
-    case "case_created":
-      return "Matter created";
-    case "case_status_changed":
-      return "Matter status changed";
-    case "stage_created":
-      return "Stage created";
-    case "stage_status_changed":
-      return "Stage status changed";
-    case "task_created":
-      return "Task created";
-    case "task_status_changed":
-      return "Task status changed";
-    case "document_created":
-      return "Document added";
-    case "document_lock_changed":
-      return "Document lock changed";
-    case "client_updated":
-      return "Client details updated";
-    default:
-      return action ?? "Activity";
-  }
+const ACTION_KEYS: Record<string, TranslationKey> = {
+  case_created: "caseDetail.activity.caseCreated",
+  case_closed: "caseDetail.activity.caseClosed",
+  case_status_changed: "caseDetail.activity.caseStatusChanged",
+  stage_created: "caseDetail.activity.stageCreated",
+  stage_updated: "caseDetail.activity.stageUpdated",
+  stage_status_changed: "caseDetail.activity.stageStatusChanged",
+  task_created: "caseDetail.activity.taskCreated",
+  task_status_changed: "caseDetail.activity.taskStatusChanged",
+  document_created: "caseDetail.activity.documentCreated",
+  document_approved: "caseDetail.activity.documentApproved",
+  document_lock_changed: "caseDetail.activity.documentLockChanged",
+  document_submitted_for_approval: "caseDetail.activity.documentSubmitted",
+  client_updated: "caseDetail.activity.clientUpdated",
+  calendar_event_auto_updated: "caseActivity.calendarEventAutoUpdated",
+};
+
+function actionLabel(action: string | null, t: (key: TranslationKey) => string) {
+  const key = action ? ACTION_KEYS[action] : undefined;
+  return key ? t(key) : action ? action.replace(/_/g, " ") : t("caseDetail.activity.generic");
 }
 
 function describeDetail(
@@ -60,8 +59,8 @@ function describeDetail(
   }
 }
 
-function formatTimestamp(value: string) {
-  return new Date(value).toLocaleString(undefined, {
+function formatTimestamp(value: string, locale: string) {
+  return new Date(value).toLocaleString(locale, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -71,6 +70,7 @@ function formatTimestamp(value: string) {
 }
 
 export function CaseActivityTab({ caseId }: { caseId: string }) {
+  const { t, locale } = useLocale();
   const fetchActivity = useServerFn(getCaseActivity);
   const { data, isLoading, error } = useQuery({
     queryKey: ["case-activity", caseId],
@@ -80,7 +80,7 @@ export function CaseActivityTab({ caseId }: { caseId: string }) {
   if (isLoading) {
     return (
       <Card className="p-6">
-        <p className="text-sm text-muted-foreground">Loading activity…</p>
+        <p className="text-sm text-muted-foreground">{t("caseActivity.loading")}</p>
       </Card>
     );
   }
@@ -88,7 +88,7 @@ export function CaseActivityTab({ caseId }: { caseId: string }) {
   if (error) {
     return (
       <Card className="p-6">
-        <p className="text-sm text-destructive">Could not load activity.</p>
+        <p className="text-sm text-destructive">{t("caseActivity.loadError")}</p>
       </Card>
     );
   }
@@ -96,7 +96,7 @@ export function CaseActivityTab({ caseId }: { caseId: string }) {
   if (!data || data.length === 0) {
     return (
       <Card className="p-6">
-        <p className="text-sm text-muted-foreground">No activity recorded yet.</p>
+        <p className="text-sm text-muted-foreground">{t("caseActivity.empty")}</p>
       </Card>
     );
   }
@@ -105,7 +105,7 @@ export function CaseActivityTab({ caseId }: { caseId: string }) {
     <Card className="p-5">
       <div className="mb-4 flex items-center gap-2">
         <ActivityIcon className="size-4 text-muted-foreground" />
-        <h3 className="text-sm font-semibold text-foreground">Activity timeline</h3>
+        <h3 className="text-sm font-semibold text-foreground">{t("caseActivity.title")}</h3>
       </div>
 
       <ol className="relative space-y-5 border-l border-border pl-5">
@@ -116,17 +116,17 @@ export function CaseActivityTab({ caseId }: { caseId: string }) {
               <span className="absolute -left-[1.4rem] top-1.5 size-2.5 rounded-full bg-primary ring-4 ring-background" />
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="text-sm font-medium text-foreground">
-                  {actionLabel(entry.action)}
+                  {actionLabel(entry.action, t)}
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  {formatTimestamp(entry.created_at)}
+                  {formatTimestamp(entry.created_at, localeTag[locale])}
                 </span>
               </div>
               {detail && (
                 <p className="mt-0.5 text-sm text-muted-foreground">{detail}</p>
               )}
               <p className="mt-0.5 text-xs text-muted-foreground">
-                by {entry.actor_name ?? "System"}
+                {t("caseActivity.by", { name: entry.actor_name ?? t("caseActivity.system") })}
               </p>
             </li>
           );

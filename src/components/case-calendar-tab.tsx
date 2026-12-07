@@ -15,6 +15,7 @@ import {
   startOfMonth,
   startOfWeek,
 } from "date-fns";
+import { ar, enUS } from "date-fns/locale";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 
 import {
@@ -27,6 +28,7 @@ import { Card } from "@/components/ui/card";
 import { CalendarSkeleton } from "@/components/loading-skeletons";
 import { NewEventSheet } from "@/components/new-event-sheet";
 import { EventDetailSheet } from "@/components/event-detail-sheet";
+import { useLocale } from "@/contexts/locale-context";
 
 type ViewMode = "day" | "week" | "month";
 
@@ -62,11 +64,13 @@ function rangeFor(view: ViewMode, anchor: Date) {
   };
 }
 
-function eventTime(e: CalendarEvent) {
-  return e.starts_at ? format(new Date(e.starts_at), "h:mm a") : "";
+function eventTime(e: CalendarEvent, dateLocale: typeof ar = enUS) {
+  return e.starts_at ? format(new Date(e.starts_at), "h:mm a", { locale: dateLocale }) : "";
 }
 
 export function CaseCalendarTab({ caseId }: { caseId: string }) {
+  const { t, locale } = useLocale();
+  const dateLocale = locale === "ar" ? ar : enUS;
   const fetchEvents = useServerFn(listCalendarEvents);
   const [view, setView] = useState<ViewMode>("month");
   const [anchor, setAnchor] = useState<Date>(new Date());
@@ -106,24 +110,23 @@ export function CaseCalendarTab({ caseId }: { caseId: string }) {
 
   const heading =
     view === "month"
-      ? format(anchor, "MMMM yyyy")
+      ? format(anchor, "MMMM yyyy", { locale: dateLocale })
       : view === "week"
-        ? `${format(range.from, "MMM d")} – ${format(range.to, "MMM d, yyyy")}`
-        : format(anchor, "EEEE, MMMM d, yyyy");
+        ? `${format(range.from, "MMM d", { locale: dateLocale })} – ${format(range.to, "MMM d, yyyy", { locale: dateLocale })}`
+        : format(anchor, "EEEE, MMMM d, yyyy", { locale: dateLocale });
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-foreground">Calendar</h3>
+          <h3 className="text-sm font-semibold text-foreground">{t("caseDetail.tab.calendar")}</h3>
           <p className="text-xs text-muted-foreground">
-            Hearings, deadlines, and events for this case. Court hearings also
-            appear in the client portal.
+            {t("caseCalendar.description")}
           </p>
         </div>
         <Button size="sm" onClick={() => setSheetOpen(true)}>
           <Plus className="mr-1.5 size-4" />
-          New event
+          {t("caseCalendar.newEvent")}
         </Button>
       </div>
 
@@ -144,7 +147,7 @@ export function CaseCalendarTab({ caseId }: { caseId: string }) {
               onClick={() => setAnchor(new Date())}
               className="h-9 border border-white/[0.08] bg-white/[0.03] px-3 hover:bg-white/[0.06]"
             >
-              Today
+              {t("caseCalendar.today")}
             </Button>
             <Button
               variant="ghost"
@@ -172,7 +175,7 @@ export function CaseCalendarTab({ caseId }: { caseId: string }) {
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                {v}
+                {t((`caseCalendar.view.${v}`) as never)}
               </button>
             ))}
           </div>
@@ -231,6 +234,8 @@ function DayView({
   events: CalendarEvent[];
   onSelect: (event: CalendarEvent) => void;
 }) {
+  const { t, locale } = useLocale();
+  const dateLocale = locale === "ar" ? ar : enUS;
   const dayEvents = events.filter(
     (e) => e.starts_at && isSameDay(new Date(e.starts_at), anchor),
   );
@@ -240,7 +245,7 @@ function DayView({
       {dayEvents.length === 0 && (
         <div className="border-b border-white/[0.06] px-4 py-6 text-center">
           <p className="text-sm text-muted-foreground">
-            No events on {format(anchor, "MMMM d, yyyy")}.
+            {t("caseCalendar.noEventsOn", { date: format(anchor, "MMMM d, yyyy", { locale: dateLocale }) })}
           </p>
         </div>
       )}
@@ -254,7 +259,7 @@ function DayView({
             className="grid grid-cols-[4.5rem_1fr] border-b border-white/[0.06] last:border-b-0"
           >
             <div className="px-3 py-3.5 text-right text-[11px] tabular-nums text-muted-foreground">
-              {format(new Date().setHours(hour, 0, 0, 0), "h a")}
+              {format(new Date().setHours(hour, 0, 0, 0), "h a", { locale: dateLocale })}
             </div>
             <div className="min-h-[3.25rem] space-y-2 border-l border-white/[0.06] p-2">
               {slotEvents.map((e) => (
@@ -279,6 +284,8 @@ function WeekView({
   onSelectDay: (day: Date) => void;
   onSelect: (event: CalendarEvent) => void;
 }) {
+  const { t, locale } = useLocale();
+  const dateLocale = locale === "ar" ? ar : enUS;
   const days = Array.from({ length: 7 }, (_, i) => addDays(range.from, i));
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-7">
@@ -301,7 +308,7 @@ function WeekView({
               className="mb-3 flex w-full items-center justify-between px-1 text-left"
             >
               <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                {format(day, "EEE")}
+                {format(day, "EEE", { locale: dateLocale })}
               </span>
               <span
                 className={cn(
@@ -317,7 +324,7 @@ function WeekView({
             <div className="space-y-1.5">
               {dayEvents.length === 0 ? (
                 <p className="px-1 py-6 text-center text-[11px] text-muted-foreground/50">
-                  No events
+                  {t("caseCalendar.noEvents")}
                 </p>
               ) : (
                 dayEvents.map((e) => (
@@ -345,9 +352,11 @@ function MonthView({
   onSelectDay: (day: Date) => void;
   onSelect: (event: CalendarEvent) => void;
 }) {
+  const { t, locale } = useLocale();
+  const dateLocale = locale === "ar" ? ar : enUS;
   const start = startOfWeek(startOfMonth(anchor), { weekStartsOn: 1 });
   const days = Array.from({ length: 42 }, (_, i) => addDays(start, i));
-  const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const weekdays = Array.from({ length: 7 }, (_, i) => format(addDays(start, i), "EEE", { locale: dateLocale }));
 
   return (
     <Card className="overflow-hidden border-white/[0.08] bg-[rgba(18,18,20,0.72)] p-0 shadow-[0_16px_40px_-24px_rgba(0,0,0,0.55)]">
@@ -411,12 +420,12 @@ function MonthView({
                     )}
                     title={e.title ?? ""}
                   >
-                    {eventTime(e)} {e.title}
+                    {eventTime(e, dateLocale)} {e.title}
                   </span>
                 ))}
                 {dayEvents.length > 3 && (
                   <p className="px-1 text-[10px] text-muted-foreground">
-                    +{dayEvents.length - 3} more
+                    {t("caseCalendar.more", { count: dayEvents.length - 3 })}
                   </p>
                 )}
               </div>
@@ -437,7 +446,9 @@ function EventBlock({
   detailed?: boolean;
   onSelect: (event: CalendarEvent) => void;
 }) {
-  const end = event.ends_at ? format(new Date(event.ends_at), "h:mm a") : "";
+  const { locale } = useLocale();
+  const dateLocale = locale === "ar" ? ar : enUS;
+  const end = event.ends_at ? format(new Date(event.ends_at), "h:mm a", { locale: dateLocale }) : "";
   return (
     <button
       type="button"
@@ -449,7 +460,7 @@ function EventBlock({
     >
       <p className="truncate text-sm font-medium">{event.title}</p>
       <p className="text-[11px] tabular-nums text-muted-foreground">
-        {eventTime(event)}
+        {eventTime(event, dateLocale)}
         {end && ` – ${end}`}
       </p>
       {detailed && event.location && (

@@ -9,9 +9,11 @@ import { CleanupButton } from "@/components/cleanup-button";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/ui/pill";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag } from "@/i18n";
 
-function formatTimestamp(value: string) {
-  return new Date(value).toLocaleString(undefined, {
+function formatTimestamp(value: string, locale: string) {
+  return new Date(value).toLocaleString(locale, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -27,6 +29,7 @@ export function CaseNotesTab({
   caseId: string;
   role: string | null;
 }) {
+  const { t, locale } = useLocale();
   const queryClient = useQueryClient();
   const fetchNotes = useServerFn(getCaseNotes);
   const submitNote = useServerFn(addCaseNote);
@@ -60,7 +63,7 @@ export function CaseNotesTab({
       setPrincipalOnly(false);
       await queryClient.invalidateQueries({ queryKey });
     } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : "Could not save note.");
+      setErrorMsg(e instanceof Error ? e.message : t("caseNotes.saveError"));
     } finally {
       setSaving(false);
     }
@@ -74,7 +77,7 @@ export function CaseNotesTab({
             <textarea
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              placeholder="Add a note…"
+              placeholder={t("caseNotes.placeholder")}
               rows={3}
               className="w-full resize-none rounded-[var(--radius-control)] border border-border bg-background px-3 py-2 pr-[4.5rem] text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring"
             />
@@ -100,7 +103,7 @@ export function CaseNotesTab({
                 />
                 <span className="inline-flex items-center gap-1">
                   <Lock className="size-3.5" />
-                  Principal-only
+                  {t("caseNotes.principalOnly")}
                 </span>
               </label>
             ) : (
@@ -108,7 +111,7 @@ export function CaseNotesTab({
             )}
             <Button onClick={handleSubmit} disabled={saving || !body.trim()}>
               <Send className="size-4" />
-              {saving ? "Saving…" : "Add note"}
+              {saving ? t("caseNotes.saving") : t("caseNotes.addNote")}
             </Button>
           </div>
 
@@ -117,12 +120,12 @@ export function CaseNotesTab({
       )}
 
       {isLoading && (
-        <p className="text-center text-sm text-muted-foreground">Loading notes…</p>
+        <p className="text-center text-sm text-muted-foreground">{t("caseNotes.loading")}</p>
       )}
 
       {!isLoading && notes && notes.length === 0 && (
         <Card className="p-6">
-          <p className="text-sm text-muted-foreground">No notes yet.</p>
+          <p className="text-sm text-muted-foreground">{t("caseNotes.empty")}</p>
         </Card>
       )}
 
@@ -131,15 +134,15 @@ export function CaseNotesTab({
           <Card key={note.id} className="space-y-2 p-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-medium text-foreground">
-                {note.author_name ?? "Unknown"}
+                {note.author_name ?? t("caseNotes.unknown")}
               </span>
               <span className="text-xs text-muted-foreground">
-                {formatTimestamp(note.created_at)}
+                {formatTimestamp(note.created_at, localeTag[locale])}
               </span>
               {note.is_principal_only && (
                 <Pill className="bg-tag-purple/30 text-foreground">
                   <Lock className="size-3" />
-                  Principal-only
+                  {t("caseNotes.principalOnly")}
                 </Pill>
               )}
             </div>

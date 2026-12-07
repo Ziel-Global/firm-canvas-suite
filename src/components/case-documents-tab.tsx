@@ -25,6 +25,8 @@ import { DocumentVisibilityPanel } from "@/components/document-visibility-panel"
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag, type TranslationKey } from "@/i18n";
 
 const ACCEPT = ".pdf,.docx,.xlsx,.jpg,.jpeg,.png";
 
@@ -61,8 +63,8 @@ function canUploadToFolder(role: FolderRole, code: string) {
   return WRITABLE_FOLDER_CODES[role].includes(code);
 }
 
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString(undefined, {
+function formatDate(value: string, locale = "en") {
+  return new Date(value).toLocaleDateString(locale, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -82,12 +84,21 @@ const BTN_BLUE =
   "inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-tag-blue/30 bg-tag-blue/15 px-3.5 text-xs font-medium text-tag-blue shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-colors hover:border-tag-blue/45 hover:bg-tag-blue/22 hover:text-tag-blue disabled:pointer-events-none disabled:opacity-50";
 
 /** Display name without the redundant "04 " code prefix stored in the DB. */
-function folderLabel(folder: { code: string; name: string }) {
+const FOLDER_KEYS: Record<string, TranslationKey> = {
+  "01": "caseAccess.folder.clientDocuments", "02": "caseAccess.folder.correspondence",
+  "03": "caseAccess.folder.internalDrafts", "04": "caseAccess.folder.approvedDocuments",
+  "05": "caseAccess.folder.courtFilings", "06": "caseAccess.folder.researchNotes", "07": "caseAccess.folder.billing",
+};
+
+function folderLabel(folder: { code: string; name: string }, t: (key: TranslationKey) => string) {
+  if (FOLDER_KEYS[folder.code]) return t(FOLDER_KEYS[folder.code]);
   const prefix = `${folder.code} `;
   return folder.name.startsWith(prefix) ? folder.name.slice(prefix.length) : folder.name;
 }
 
 export function CaseDocumentsTab({ caseId }: { caseId: string }) {
+  const { t, locale } = useLocale();
+  const dateLocale = localeTag[locale];
   const fetchFolders = useServerFn(getCaseFolders);
   const fetchDocs = useServerFn(getFolderDocuments);
   const fetchVersions = useServerFn(getDocumentVersions);
@@ -140,7 +151,7 @@ export function CaseDocumentsTab({ caseId }: { caseId: string }) {
         window.open(result.url, "_blank", "noopener,noreferrer");
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not open document");
+      toast.error(err instanceof Error ? err.message : t("caseDocuments.openError"));
     } finally {
       setViewBusyId(null);
     }
@@ -155,13 +166,13 @@ export function CaseDocumentsTab({ caseId }: { caseId: string }) {
     form.append("file", file);
     try {
       await upload({ data: form });
-      toast.success("Document uploaded");
+      toast.success(t("caseDocuments.uploaded"));
       queryClient.invalidateQueries({
         queryKey: ["folder-documents", caseId, selectedFolderId],
       });
       queryClient.invalidateQueries({ queryKey: ["global-documents"] });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Upload failed");
+      toast.error(err instanceof Error ? err.message : t("caseDocuments.uploadError"));
     } finally {
       setUploading(false);
     }
@@ -169,17 +180,17 @@ export function CaseDocumentsTab({ caseId }: { caseId: string }) {
 
   async function handleSubmit(documentId: string) {
     try {
-      toast.loading("Running AI Proofreader...", { id: "ai-proofread" });
+      toast.loading(t("caseDocuments.proofreading"), { id: "ai-proofread" });
       await new Promise(resolve => setTimeout(resolve, 2000));
-      toast.success("AI Proofreader complete. No major issues found.", { id: "ai-proofread" });
+      toast.success(t("caseDocuments.proofreadDone"), { id: "ai-proofread" });
 
       await submitDoc({ data: { documentId } });
       toast.success(
-        "Submitted for approval. After approval it moves to Approved Documents and locks.",
+        t("caseDocuments.submitted"),
       );
       queryClient.invalidateQueries({ queryKey: ["folder-documents", caseId, selectedFolderId] });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to submit", { id: "ai-proofread" });
+      toast.error(err instanceof Error ? err.message : t("caseDocuments.submitError"), { id: "ai-proofread" });
     }
   }
 
@@ -188,16 +199,16 @@ export function CaseDocumentsTab({ caseId }: { caseId: string }) {
     try {
       if (currentlyShared) {
         const result = await unshareWithClient({ data: { documentId } });
-        toast.success(`Removed from ${result.clientName}'s portal`);
+        toast.success(t("caseDocuments.unshared", { name: result.clientName }));
       } else {
         const result = await shareWithClient({ data: { documentId } });
-        toast.success(`Shared with ${result.clientName} in the portal`);
+        toast.success(t("caseDocuments.shared", { name: result.clientName }));
       }
       queryClient.invalidateQueries({
         queryKey: ["folder-documents", caseId, selectedFolderId],
       });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Share update failed");
+      toast.error(err instanceof Error ? err.message : t("caseDocuments.shareError"));
     } finally {
       setShareBusy(false);
     }
@@ -215,7 +226,7 @@ export function CaseDocumentsTab({ caseId }: { caseId: string }) {
     if (versionNote.trim()) form.append("note", versionNote.trim());
     try {
       await upload({ data: form });
-      toast.success("New version uploaded");
+      toast.success(t("caseDocuments.versionUploaded"));
       setVersionNote("");
       queryClient.invalidateQueries({ queryKey: ["folder-documents", caseId, selectedFolderId] });
       queryClient.invalidateQueries({
@@ -268,14 +279,14 @@ export function CaseDocumentsTab({ caseId }: { caseId: string }) {
   });
 
   if (foldersLoading) {
-    return <p className="py-8 text-center text-sm text-muted-foreground">Loading documents…</p>;
+    return <p className="py-8 text-center text-sm text-muted-foreground">{t("caseDocuments.loading")}</p>;
   }
 
   if (!folders || folders.length === 0) {
     return (
       <Card className="p-6">
         <p className="text-sm text-muted-foreground">
-          You do not have access to any document folders for this case.
+          {t("caseDocuments.noFolderAccess")}
         </p>
       </Card>
     );
@@ -287,7 +298,7 @@ export function CaseDocumentsTab({ caseId }: { caseId: string }) {
 
       <aside className="h-fit rounded-2xl border border-white/[0.08] bg-[rgba(18,18,20,0.72)] p-2 shadow-[0_20px_50px_-30px_rgba(0,0,0,0.65)]">
         <p className="px-3 pb-2 pt-1.5 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-          Folders
+          {t("caseDocuments.folders")}
         </p>
         <nav className="space-y-0.5">
           {folders.map((folder) => {
@@ -314,7 +325,7 @@ export function CaseDocumentsTab({ caseId }: { caseId: string }) {
                     active ? "text-tag-blue" : "text-muted-foreground/80",
                   )}
                 />
-                <span className="truncate">{folderLabel(folder)}</span>
+                <span className="truncate">{folderLabel(folder, t)}</span>
               </button>
             );
           })}
@@ -331,14 +342,14 @@ export function CaseDocumentsTab({ caseId }: { caseId: string }) {
               value="list"
               className="rounded-xl px-3.5 py-2 text-xs font-medium data-[state=active]:bg-tag-blue/18 data-[state=active]:text-foreground data-[state=active]:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--tag-blue)_30%,transparent)]"
             >
-              Document list
+              {t("caseDocuments.list")}
             </TabsTrigger>
             {canShareWithClient ? (
               <TabsTrigger
                 value="access"
                 className="rounded-xl px-3.5 py-2 text-xs font-medium data-[state=active]:bg-tag-blue/18 data-[state=active]:text-foreground data-[state=active]:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--tag-blue)_30%,transparent)]"
               >
-                Access
+                {t("caseDocuments.access")}
               </TabsTrigger>
             ) : null}
             {canManageVersions ? (
@@ -346,7 +357,7 @@ export function CaseDocumentsTab({ caseId }: { caseId: string }) {
                 value="versions"
                 className="rounded-xl px-3.5 py-2 text-xs font-medium data-[state=active]:bg-tag-blue/18 data-[state=active]:text-foreground data-[state=active]:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--tag-blue)_30%,transparent)]"
               >
-                Version history
+                {t("caseDocuments.versionHistory")}
               </TabsTrigger>
             ) : null}
           </TabsList>
@@ -355,12 +366,12 @@ export function CaseDocumentsTab({ caseId }: { caseId: string }) {
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-tag-blue/80">
-                  {selectedFolder ? folderLabel(selectedFolder) : "Documents"}
+                  {selectedFolder ? folderLabel(selectedFolder, t) : t("caseDetail.tab.documents")}
                 </p>
                 <h3 className="mt-1 text-lg font-semibold tracking-tight text-foreground">
                   {docsLoading
-                    ? "Loading…"
-                    : `${documents?.length ?? 0} file${(documents?.length ?? 0) === 1 ? "" : "s"}`}
+                    ? t("caseDocuments.loading")
+                    : t("caseDocuments.fileCount", { count: documents?.length ?? 0 })}
                 </h3>
               </div>
 
@@ -372,7 +383,7 @@ export function CaseDocumentsTab({ caseId }: { caseId: string }) {
                     onClick={() => setAiModalOpen(true)}
                   >
                     <Bot className="size-4" />
-                    Generate with AI
+                    {t("caseDocuments.generateAI")}
                   </button>
                   <input
                     ref={fileInputRef}
@@ -392,28 +403,28 @@ export function CaseDocumentsTab({ caseId }: { caseId: string }) {
                     className={cn(BTN_LIGHT, "h-10 px-4 text-sm")}
                   >
                     <Upload className="size-4" />
-                    {uploading ? "Uploading…" : "Upload"}
+                    {uploading ? t("caseDocuments.uploading") : t("caseDocuments.upload")}
                   </button>
                 </div>
               ) : selectedFolder ? (
                 <p className="text-sm text-muted-foreground">
-                  Uploads are not available in this folder.
+                  {t("caseDocuments.uploadUnavailable")}
                 </p>
               ) : null}
             </div>
 
             {docsLoading && (
               <div className="rounded-2xl border border-white/[0.08] bg-[rgba(18,18,20,0.55)] px-5 py-12 text-center text-sm text-muted-foreground">
-                Loading files…
+                {t("caseDocuments.loadingFiles")}
               </div>
             )}
 
             {!docsLoading && documents && documents.length === 0 && (
               <div className="rounded-2xl border border-dashed border-white/[0.1] bg-[rgba(18,18,20,0.4)] px-6 py-10 text-center">
                 <FileText className="mx-auto size-8 text-muted-foreground/50" />
-                <p className="mt-3 text-sm font-medium text-foreground">This folder is empty</p>
+                <p className="mt-3 text-sm font-medium text-foreground">{t("caseDocuments.folderEmpty")}</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Upload a file or generate one with AI to get started.
+                  {t("caseDocuments.emptyHelp")}
                 </p>
                 {selectedFolder?.code !== "04" &&
                 folders.some((folder) => folder.code === "04") ? (
@@ -426,7 +437,7 @@ export function CaseDocumentsTab({ caseId }: { caseId: string }) {
                       if (approved) setSelectedFolderId(approved.id);
                     }}
                   >
-                    Open Approved Documents
+                    {t("caseAccess.folder.approvedDocuments")}
                   </Button>
                 ) : null}
               </div>
@@ -483,7 +494,7 @@ export function CaseDocumentsTab({ caseId }: { caseId: string }) {
                 />
               ) : (
                 <div className="rounded-2xl border border-white/[0.08] bg-[rgba(18,18,20,0.55)] px-6 py-10 text-center text-sm text-muted-foreground">
-                  Select a document in Document list first, then open Access.
+                  {t("caseDocuments.selectForAccess")}
                 </div>
               )}
             </TabsContent>
@@ -516,7 +527,7 @@ export function CaseDocumentsTab({ caseId }: { caseId: string }) {
                           versionId,
                         },
                       });
-                      toast.success("Version restored");
+                      toast.success(t("caseDocuments.versionRestored"));
                       queryClient.invalidateQueries({
                         queryKey: ["folder-documents", caseId, selectedFolderId],
                       });
@@ -525,14 +536,14 @@ export function CaseDocumentsTab({ caseId }: { caseId: string }) {
                       });
                     } catch (err) {
                       toast.error(
-                        err instanceof Error ? err.message : "Restore failed",
+                        err instanceof Error ? err.message : t("caseDocuments.restoreError"),
                       );
                     }
                   }}
                 />
               ) : (
                 <div className="rounded-2xl border border-white/[0.08] bg-[rgba(18,18,20,0.55)] px-6 py-10 text-center text-sm text-muted-foreground">
-                  Select a document in Document list first, then open Version history.
+                  {t("caseDocuments.selectForVersions")}
                 </div>
               )}
             </TabsContent>
@@ -543,10 +554,10 @@ export function CaseDocumentsTab({ caseId }: { caseId: string }) {
   );
 }
 
-function statusLabel(status: CaseDocument["approval_status"]) {
-  if (status === "approved") return "Approved";
-  if (status === "in_review") return "In review";
-  return "Draft";
+function statusLabel(status: CaseDocument["approval_status"], t: (key: TranslationKey) => string) {
+  if (status === "approved") return t("caseDocuments.status.approved");
+  if (status === "in_review") return t("caseDocuments.status.inReview");
+  return t("caseDocuments.status.draft");
 }
 
 function SelectedDocumentBar({
@@ -576,6 +587,7 @@ function SelectedDocumentBar({
   onOpenAccess: () => void;
   onOpenVersions: () => void;
 }) {
+  const { t } = useLocale();
   return (
     <div className="rounded-2xl border border-tag-blue/20 bg-gradient-to-br from-tag-blue/[0.12] via-white/[0.04] to-transparent p-4 shadow-[0_24px_60px_-36px_rgba(0,0,0,0.85)]">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -583,7 +595,7 @@ function SelectedDocumentBar({
           <div className="flex items-center gap-2">
             <span className="size-1.5 rounded-full bg-tag-blue" />
             <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-tag-blue/85">
-              Selected file
+              {t("caseDocuments.selectedFile")}
             </p>
           </div>
           <h4 className="truncate text-base font-semibold tracking-tight text-foreground">
@@ -601,18 +613,18 @@ function SelectedDocumentBar({
                   "bg-white/[0.08] text-foreground/80",
               )}
             >
-              {statusLabel(doc.approval_status)}
+              {statusLabel(doc.approval_status, t)}
             </span>
             {doc.is_locked ? (
               <span className="inline-flex items-center gap-1 rounded-lg bg-status-ontrack/15 px-2 py-0.5 text-[11px] text-status-ontrack">
                 <BadgeCheck className="size-3" />
-                Final
+                {t("caseDocuments.final")}
               </span>
             ) : null}
             {doc.shared_with_client ? (
               <span className="inline-flex items-center gap-1 rounded-lg bg-status-ontrack/15 px-2 py-0.5 text-[11px] text-status-ontrack">
                 <Share2 className="size-3" />
-                Client portal
+                {t("caseDocuments.clientPortal")}
               </span>
             ) : null}
             <span className="text-[11px] text-muted-foreground">
@@ -621,7 +633,7 @@ function SelectedDocumentBar({
           </div>
           {doc.is_locked ? (
             <p className="text-xs text-muted-foreground">
-              Approved as final — view and download only (not an access restriction).
+              {t("caseDocuments.finalHelp")}
             </p>
           ) : null}
         </div>
@@ -633,11 +645,11 @@ function SelectedDocumentBar({
             ) : (
               <Eye className="size-3.5" />
             )}
-            View
+            {t("caseDocuments.view")}
           </button>
           <button type="button" className={BTN_SOFT} disabled={viewBusy} onClick={onDownload}>
             <Download className="size-3.5" />
-            Download
+            {t("caseDocuments.download")}
           </button>
           {canShareWithClient ? (
             <button
@@ -651,23 +663,23 @@ function SelectedDocumentBar({
               ) : (
                 <Share2 className="size-3.5" />
               )}
-              {doc.shared_with_client ? "Unshare" : "Share with client"}
+              {doc.shared_with_client ? t("caseDocuments.unshare") : t("caseDocuments.shareWithClient")}
             </button>
           ) : null}
           {doc.approval_status === "draft" && !doc.is_locked ? (
             <button type="button" className={BTN_LIGHT} onClick={onSubmit}>
               <Bot className="size-3.5" />
-              Submit for approval
+              {t("caseDocuments.submitApproval")}
             </button>
           ) : null}
           {showAccessHint && canShareWithClient ? (
             <button type="button" className={BTN_BLUE} onClick={onOpenAccess}>
-              Access
+              {t("caseDocuments.access")}
             </button>
           ) : null}
           {canManageVersions ? (
             <button type="button" className={BTN_BLUE} onClick={onOpenVersions}>
-              Versions
+              {t("caseDocuments.versions")}
             </button>
           ) : null}
         </div>
@@ -687,6 +699,7 @@ function DocumentRow({
   showAccessBadges: boolean;
   onSelect: () => void;
 }) {
+  const { t, locale } = useLocale();
   return (
     <li>
       <button
@@ -731,9 +744,9 @@ function DocumentRow({
             ) : null}
             <span>v{doc.current_version ?? 1}</span>
             <span className="text-white/20">·</span>
-            <span className="truncate">{doc.uploader_name ?? "Unknown"}</span>
+            <span className="truncate">{doc.uploader_name ?? t("caseNotes.unknown")}</span>
             <span className="text-white/20">·</span>
-            <span>{formatDate(doc.created_at)}</span>
+            <span>{formatDate(doc.created_at, localeTag[locale])}</span>
           </div>
         </div>
         <div className="hidden shrink-0 flex-wrap items-center justify-end gap-1.5 sm:flex">
@@ -745,18 +758,18 @@ function DocumentRow({
           ) : null}
           {showAccessBadges && doc.visibility_mode === "admin_only" ? (
             <span className="rounded-lg bg-tag-sand/15 px-2 py-1 text-[10px] text-tag-sand">
-              Admin only
+              {t("caseDocuments.adminOnly")}
             </span>
           ) : null}
           {showAccessBadges && doc.visibility_mode === "allowlist" ? (
             <span className="rounded-lg bg-tag-blue/12 px-2 py-1 text-[10px] text-tag-blue/90">
-              Restricted
+              {t("caseDocuments.restricted")}
             </span>
           ) : null}
           {doc.shared_with_client ? (
             <span className="inline-flex items-center gap-1 rounded-lg bg-status-ontrack/15 px-2 py-1 text-[10px] text-status-ontrack">
               <Share2 className="size-3" />
-              Client
+              {t("caseDocuments.client")}
             </span>
           ) : null}
         </div>
@@ -794,18 +807,19 @@ function VersionHistoryPanel({
   onViewVersion: (versionId: string) => void;
   onRestore: (versionId: string) => Promise<void>;
 }) {
+  const { t, locale } = useLocale();
   return (
     <div className="space-y-4 rounded-2xl border border-tag-blue/15 bg-gradient-to-br from-tag-blue/[0.08] via-[rgba(18,18,20,0.7)] to-[rgba(18,18,20,0.55)] p-5 shadow-[0_24px_60px_-36px_rgba(0,0,0,0.8)]">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-tag-blue/85">
-            Versions
+            {t("caseDocuments.versions")}
           </p>
           <h3 className="mt-1 text-base font-semibold tracking-tight text-foreground">
             {document.title}
           </h3>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            Current version {document.current_version ?? 1}
+            {t("caseDocuments.currentVersion", { version: document.current_version ?? 1 })}
           </p>
         </div>
       </div>
@@ -825,12 +839,12 @@ function VersionHistoryPanel({
       <div className="space-y-3 rounded-xl border border-white/[0.1] bg-black/25 p-4">
         <div className="space-y-1.5">
           <label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            Note for new version
+            {t("caseDocuments.versionNote")}
           </label>
           <Textarea
             value={versionNote}
             onChange={(e) => onNoteChange(e.target.value)}
-            placeholder="Explain what changed…"
+            placeholder={t("caseDocuments.versionNotePlaceholder")}
             rows={3}
             className="rounded-xl border-white/[0.1] bg-[rgba(18,18,20,0.85)]"
           />
@@ -842,14 +856,14 @@ function VersionHistoryPanel({
           className={cn(BTN_LIGHT, "h-10 px-4 text-sm")}
         >
           <Upload className="size-4" />
-          {versionUploading ? "Uploading…" : "Upload new version"}
+          {versionUploading ? t("caseDocuments.uploading") : t("caseDocuments.uploadVersion")}
         </button>
       </div>
 
       {versionsLoading ? (
-        <p className="text-sm text-muted-foreground">Loading version history…</p>
+        <p className="text-sm text-muted-foreground">{t("caseDocuments.loadingVersions")}</p>
       ) : versions.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No version history found.</p>
+        <p className="text-sm text-muted-foreground">{t("caseDocuments.noVersions")}</p>
       ) : (
         <ul className="space-y-2">
           {versions.map((version) => (
@@ -861,16 +875,16 @@ function VersionHistoryPanel({
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium text-foreground">
-                      Version {version.version_number}
+                      {t("caseDocuments.versionNumber", { version: version.version_number })}
                     </span>
                     {version.is_current ? (
                       <span className="rounded-lg bg-tag-blue/18 px-2 py-0.5 text-[10px] font-medium text-tag-blue">
-                        Current
+                        {t("caseDocuments.current")}
                       </span>
                     ) : null}
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {version.uploader_name ?? "Unknown"} · {formatDate(version.uploaded_at)}
+                    {version.uploader_name ?? t("caseNotes.unknown")} · {formatDate(version.uploaded_at, localeTag[locale])}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -885,7 +899,7 @@ function VersionHistoryPanel({
                     ) : (
                       <Eye className="size-3.5" />
                     )}
-                    View
+                    {t("caseDocuments.view")}
                   </button>
                   {!version.is_current ? (
                     <button
@@ -893,7 +907,7 @@ function VersionHistoryPanel({
                       className={cn(BTN_BLUE, "h-8 px-3")}
                       onClick={() => void onRestore(version.id)}
                     >
-                      Restore
+                      {t("caseDocuments.restore")}
                     </button>
                   ) : null}
                 </div>
