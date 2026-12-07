@@ -36,6 +36,8 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { TableSkeleton, CardsSkeleton } from "@/components/loading-skeletons";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag, type TranslationKey } from "@/i18n";
 
 export const Route = createFileRoute("/cases")({
   validateSearch: (search: Record<string, unknown>): { new?: boolean } => ({
@@ -58,31 +60,61 @@ export const Route = createFileRoute("/cases")({
 
 type ViewMode = "table" | "cards";
 
-const STATUS_LABELS: Record<string, string> = {
-  intake: "Intake",
-  active: "Active",
-  on_hold: "On hold",
-  closed: "Closed",
+const STATUS_LABEL_KEYS: Record<string, TranslationKey> = {
+  intake: "cases.status.intake",
+  active: "cases.status.active",
+  on_hold: "cases.status.onHold",
+  closed: "cases.status.closed",
 };
 
-const HEALTH_LABELS: Record<string, string> = {
-  on_track: "On track",
-  at_risk: "At risk",
-  overdue: "Overdue",
+const HEALTH_LABEL_KEYS: Record<string, TranslationKey> = {
+  on_track: "health.on_track",
+  at_risk: "health.at_risk",
+  overdue: "health.overdue",
 };
 
-function formatDate(value: string | null) {
+const TYPE_LABEL_KEYS: Record<string, TranslationKey> = {
+  general: "dashboard.type.general",
+  property: "dashboard.type.property",
+  criminal_defence: "dashboard.type.criminalDefence",
+  other: "dashboard.type.other",
+  corporate: "dashboard.type.corporate",
+  litigation: "dashboard.type.litigation",
+};
+
+const STAGE_LABEL_KEYS: Record<string, TranslationKey> = {
+  "client intake": "dashboard.stage.clientIntake",
+  "no active stage": "dashboard.stage.noActiveStage",
+  "principal approval": "dashboard.stage.principalApproval",
+  "case research": "dashboard.stage.caseResearch",
+  "research & compliance check": "dashboard.stage.researchCompliance",
+};
+
+function localizedValue(
+  value: string,
+  keys: Record<string, TranslationKey>,
+  t: (key: TranslationKey) => string,
+) {
+  const key = keys[value.trim().toLowerCase()];
+  return key ? t(key) : value;
+}
+
+function formatDate(value: string | null, locale: string) {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString(undefined, {
+  return new Date(value).toLocaleDateString(locale, {
     year: "numeric",
     month: "short",
     day: "numeric",
   });
 }
 
-function healthBadge(health: string | null) {
+function healthBadge(
+  health: string | null,
+  t: (key: TranslationKey) => string,
+) {
   const key = health ?? "on_track";
-  const label = HEALTH_LABELS[key] ?? "—";
+  const labelKey = HEALTH_LABEL_KEYS[key];
+  const label = labelKey ? t(labelKey) : "—";
   return (
     <span
       className={cn(
@@ -117,6 +149,8 @@ function initials(name: string | null) {
 }
 
 function CasesPage() {
+  const { t, locale } = useLocale();
+  const tag = localeTag[locale];
   const { role } = useAuth();
   const navigate = useNavigate({ from: "/cases" });
   const { new: openNewFromNav } = Route.useSearch();
@@ -199,105 +233,102 @@ function CasesPage() {
     () => [
       {
         value: "all",
-        label: "All statuses",
-        description: "Every lifecycle state",
+        label: t("cases.filter.allStatuses"),
+        description: t("cases.filter.allStatusesDescription"),
         icon: <Layers className="size-3.5" />,
       },
       {
         value: "intake",
-        label: "Intake",
-        description: "Newly opened matters",
+        label: t("cases.status.intake"),
+        description: t("cases.status.intakeDescription"),
         icon: <CircleDot className="size-3.5" />,
       },
       {
         value: "active",
-        label: "Active",
-        description: "In progress",
+        label: t("cases.status.active"),
+        description: t("cases.status.activeDescription"),
         icon: <CircleDot className="size-3.5" />,
       },
       {
         value: "on_hold",
-        label: "On hold",
-        description: "Paused work",
+        label: t("cases.status.onHold"),
+        description: t("cases.status.onHoldDescription"),
         icon: <CircleDot className="size-3.5" />,
       },
       {
         value: "closed",
-        label: "Closed",
-        description: "Completed matters",
+        label: t("cases.status.closed"),
+        description: t("cases.status.closedDescription"),
         icon: <CircleDot className="size-3.5" />,
       },
     ],
-    [],
+    [t],
   );
 
   const typeOptions = useMemo(
     () => [
       {
         value: "all",
-        label: "All types",
-        description: "Every practice area",
+        label: t("cases.filter.allTypes"),
+        description: t("cases.filter.allTypesDescription"),
         icon: <Layers className="size-3.5" />,
       },
-      ...caseTypes.map((t) => ({
-        value: t,
-        label: t
-          .split("_")
-          .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-          .join(" "),
-        description: "Matter type",
+      ...caseTypes.map((type) => ({
+        value: type,
+        label: TYPE_LABEL_KEYS[type] ? t(TYPE_LABEL_KEYS[type]) : type,
+        description: t("cases.filter.matterType"),
         icon: <Briefcase className="size-3.5" />,
       })),
     ],
-    [caseTypes],
+    [caseTypes, t],
   );
 
   const assigneeOptions = useMemo(
     () => [
       {
         value: "all",
-        label: "All assignees",
-        description: "Any matter lead",
+        label: t("cases.filter.allAssignees"),
+        description: t("cases.filter.anyMatterLead"),
         icon: <Layers className="size-3.5" />,
       },
       ...assignees.map((a) => ({
         value: a,
         label: a,
-        description: "Matter lead",
+        description: t("cases.filter.matterLead"),
         icon: <User className="size-3.5" />,
       })),
     ],
-    [assignees],
+    [assignees, t],
   );
 
   const healthOptions = useMemo(
     () => [
       {
         value: "all",
-        label: "All health",
-        description: "Any risk level",
+        label: t("cases.filter.allHealth"),
+        description: t("cases.filter.anyRiskLevel"),
         icon: <Layers className="size-3.5" />,
       },
       {
         value: "on_track",
-        label: "On track",
-        description: "Healthy progress",
+        label: t("health.on_track"),
+        description: t("cases.filter.healthyProgress"),
         icon: <Activity className="size-3.5" />,
       },
       {
         value: "at_risk",
-        label: "At risk",
-        description: "Needs attention",
+        label: t("health.at_risk"),
+        description: t("dashboard.needsAttention"),
         icon: <Activity className="size-3.5" />,
       },
       {
         value: "overdue",
-        label: "Overdue",
-        description: "Past deadline",
+        label: t("health.overdue"),
+        description: t("cases.filter.pastDeadline"),
         icon: <Activity className="size-3.5" />,
       },
     ],
-    [],
+    [t],
   );
 
   const rows = useMemo(() => {
@@ -325,10 +356,10 @@ function CasesPage() {
     return (
       <main className="dashboard-shell px-3 py-4 sm:px-5 sm:py-6 md:px-7 lg:px-8 xl:px-10">
         <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-          Matters
+          {t("cases.title")}
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          You do not have permission to view this page.
+          {t("cases.permissionDenied")}
         </p>
       </main>
     );
@@ -341,13 +372,13 @@ function CasesPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-              Workspace
+              {t("cases.workspace")}
             </p>
             <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">
-              Matters
+              {t("cases.title")}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Role-scoped matters across the firm portfolio
+              {t("cases.subtitle")}
             </p>
           </div>
 
@@ -360,19 +391,19 @@ function CasesPage() {
             >
               <ToggleGroupItem
                 value="table"
-                aria-label="Table view"
+                aria-label={t("cases.tableView")}
                 className="gap-1.5 rounded-lg px-3 data-[state=on]:bg-white/[0.08] data-[state=on]:text-foreground"
               >
                 <TableIcon className="size-3.5" />
-                Table
+                {t("cases.tableView")}
               </ToggleGroupItem>
               <ToggleGroupItem
                 value="cards"
-                aria-label="Card view"
+                aria-label={t("cases.cardsView")}
                 className="gap-1.5 rounded-lg px-3 data-[state=on]:bg-white/[0.08] data-[state=on]:text-foreground"
               >
                 <LayoutGrid className="size-3.5" />
-                Cards
+                {t("cases.cardsView")}
               </ToggleGroupItem>
             </ToggleGroup>
 
@@ -382,7 +413,7 @@ function CasesPage() {
                 className="gap-1.5 border-0 bg-gradient-to-b from-[#F8F8F8] to-[#CFCFCF] text-[#1a1c20] shadow-[0_8px_20px_rgba(0,0,0,0.22)] hover:from-white hover:to-[#d8d8d8]"
               >
                 <Plus className="size-4" />
-                New matter
+                {t("cases.newMatter")}
               </Button>
             )}
           </div>
@@ -407,56 +438,56 @@ function CasesPage() {
         <Card className="border-white/[0.08] bg-[rgba(18,18,20,0.72)] p-3 shadow-[0_16px_40px_-24px_rgba(0,0,0,0.55)] sm:p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
             <div className="relative w-full lg:max-w-sm lg:flex-1">
-              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search ref, title, or client"
-                className="h-10 border-white/[0.08] bg-[#17191D] pl-9 focus-visible:ring-white/10"
+                placeholder={t("cases.searchPlaceholder")}
+                className="h-10 border-white/[0.08] bg-[#17191D] ps-9 focus-visible:ring-white/10"
               />
             </div>
 
             <PremiumSelect
-              aria-label="Filter by status"
+              aria-label={t("cases.filter.statusLabel")}
               value={statusFilter}
               onChange={setStatusFilter}
               options={statusOptions}
-              emptyLabel="All statuses"
+              emptyLabel={t("cases.filter.allStatuses")}
               className="h-10 lg:w-40"
               contentClassName="lg:w-56"
             />
 
             <PremiumSelect
-              aria-label="Filter by matter type"
+              aria-label={t("cases.filter.typeLabel")}
               value={typeFilter}
               onChange={setTypeFilter}
               options={typeOptions}
-              emptyLabel="All types"
+              emptyLabel={t("cases.filter.allTypes")}
               className="h-10 lg:w-44"
               contentClassName="lg:w-56"
               searchable={caseTypes.length > 6}
-              searchPlaceholder="Search types…"
+              searchPlaceholder={t("cases.filter.searchTypes")}
             />
 
             <PremiumSelect
-              aria-label="Filter by assignee"
+              aria-label={t("cases.filter.assigneeLabel")}
               value={assigneeFilter}
               onChange={setAssigneeFilter}
               options={assigneeOptions}
-              emptyLabel="All assignees"
+              emptyLabel={t("cases.filter.allAssignees")}
               leadingIcon={<User className="size-3.5" />}
               className="h-10 lg:w-44"
               contentClassName="lg:w-60"
               searchable={assignees.length > 6}
-              searchPlaceholder="Search assignees…"
+              searchPlaceholder={t("cases.filter.searchAssignees")}
             />
 
             <PremiumSelect
-              aria-label="Filter by health"
+              aria-label={t("cases.filter.healthLabel")}
               value={healthFilter}
               onChange={setHealthFilter}
               options={healthOptions}
-              emptyLabel="All health"
+              emptyLabel={t("cases.filter.allHealth")}
               className="h-10 lg:w-40"
               contentClassName="lg:w-56"
             />
@@ -471,14 +502,14 @@ function CasesPage() {
           ))}
         {error && !isLoading && (
           <p className="py-10 text-center text-sm text-destructive">
-            Could not load matters.
+            {t("cases.loadError")}
           </p>
         )}
         {!isLoading && !error && rows.length === 0 && (
           <Card className="border-white/[0.08] bg-[rgba(18,18,20,0.72)] px-6 py-14 text-center">
-            <p className="text-sm font-medium text-foreground">No matters found</p>
+            <p className="text-sm font-medium text-foreground">{t("cases.empty.title")}</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Adjust filters or create a new matter to get started.
+              {t("cases.empty.description")}
             </p>
           </Card>
         )}
@@ -493,14 +524,14 @@ function CasesPage() {
             <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3 sm:px-5">
               <div className="flex items-center gap-2">
                 <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                  Matter register
+                  {t("cases.register")}
                 </span>
                 <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[10px] font-semibold tabular-nums text-foreground/80">
                   {rows.length}
                 </span>
               </div>
               <span className="text-[11px] text-muted-foreground">
-                Click a matter to open
+                {t("cases.openHint")}
               </span>
             </div>
 
@@ -509,21 +540,21 @@ function CasesPage() {
                 <TableHeader>
                   <TableRow className="border-white/[0.06] hover:bg-transparent">
                     {[
-                      "Reference",
-                      "Title",
-                      "Client",
-                      "Type",
-                      "Current stage",
-                      "Lead",
-                      "Next deadline",
-                      "Health",
+                      t("cases.column.reference"),
+                      t("cases.column.title"),
+                      t("cases.column.client"),
+                      t("cases.column.type"),
+                      t("cases.column.currentStage"),
+                      t("cases.column.lead"),
+                      t("cases.column.nextDeadline"),
+                      t("cases.column.health"),
                       "",
                     ].map((label) => (
                       <TableHead
                         key={label || "action"}
                         className={cn(
                           "sticky top-0 z-[1] h-12 bg-[rgba(16,16,18,0.92)] px-4 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground backdrop-blur-md first:pl-5 last:pr-5",
-                          label === "Health" && "text-right",
+                          label === t("cases.column.health") && "text-end",
                         )}
                       >
                         {label}
@@ -570,7 +601,9 @@ function CasesPage() {
                             </span>
                             {c.status ? (
                               <span className="mt-1 block text-[11px] text-muted-foreground">
-                                {STATUS_LABELS[c.status] ?? c.status}
+                                {STATUS_LABEL_KEYS[c.status]
+                                  ? t(STATUS_LABEL_KEYS[c.status])
+                                  : c.status}
                               </span>
                             ) : null}
                           </Link>
@@ -585,7 +618,9 @@ function CasesPage() {
                         <TableCell className="px-4 py-4">
                           {c.case_type ? (
                             <span className="inline-flex rounded-md border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-foreground/85">
-                              {c.case_type}
+                              {TYPE_LABEL_KEYS[c.case_type]
+                                ? t(TYPE_LABEL_KEYS[c.case_type])
+                                : c.case_type}
                             </span>
                           ) : (
                             <span className="text-muted-foreground">—</span>
@@ -595,7 +630,7 @@ function CasesPage() {
                         <TableCell className="px-4 py-4 text-sm text-muted-foreground">
                           {c.current_stage_name ? (
                             <span className="inline-flex max-w-[160px] truncate rounded-md bg-white/[0.03] px-2 py-1 text-xs text-foreground/80">
-                              {c.current_stage_name}
+                              {localizedValue(c.current_stage_name, STAGE_LABEL_KEYS, t)}
                             </span>
                           ) : (
                             "—"
@@ -632,7 +667,7 @@ function CasesPage() {
                                 </>
                               ) : (
                                 <span className="text-sm font-medium text-foreground/90">
-                                  Assign lead…
+                                  {t("cases.assignLead")}
                                 </span>
                               )}
                             </button>
@@ -647,7 +682,7 @@ function CasesPage() {
                             </div>
                           ) : (
                             <span className="text-sm text-muted-foreground">
-                              Unassigned
+                              {t("cases.unassigned")}
                             </span>
                           )}
                         </TableCell>
@@ -662,12 +697,12 @@ function CasesPage() {
                             )}
                           >
                             <CalendarClock className="size-3.5 opacity-70" />
-                            {formatDate(c.next_deadline)}
+                            {formatDate(c.next_deadline, tag)}
                           </span>
                         </TableCell>
 
                         <TableCell className="px-4 py-4 text-right">
-                          {healthBadge(c.health)}
+                          {healthBadge(c.health, t)}
                         </TableCell>
 
                         <TableCell className="px-4 py-4 pr-5">
@@ -675,7 +710,7 @@ function CasesPage() {
                             to="/cases/$caseId"
                             params={{ caseId: c.id }}
                             className="inline-flex size-8 items-center justify-center rounded-lg border border-transparent text-muted-foreground/50 transition-all group-hover:border-white/[0.08] group-hover:bg-white/[0.04] group-hover:text-foreground"
-                            aria-label={`Open ${c.title}`}
+                            aria-label={t("cases.openMatter", { matter: c.title })}
                           >
                             <ChevronRight className="size-4" />
                           </Link>
@@ -712,18 +747,28 @@ function CasesPage() {
                       {c.client_name ?? "—"}
                     </p>
                   </Link>
-                  {healthBadge(c.health)}
+                  {healthBadge(c.health, t)}
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  {c.case_type && <Tag color="blue">{c.case_type}</Tag>}
+                  {c.case_type && (
+                    <Tag color="blue">
+                      {TYPE_LABEL_KEYS[c.case_type]
+                        ? t(TYPE_LABEL_KEYS[c.case_type])
+                        : c.case_type}
+                    </Tag>
+                  )}
                   {c.status && (
                     <Tag color="sand">
-                      {STATUS_LABELS[c.status] ?? c.status}
+                      {STATUS_LABEL_KEYS[c.status]
+                        ? t(STATUS_LABEL_KEYS[c.status])
+                        : c.status}
                     </Tag>
                   )}
                   {c.current_stage_name && (
-                    <Tag color="purple">{c.current_stage_name}</Tag>
+                    <Tag color="purple">
+                      {localizedValue(c.current_stage_name, STAGE_LABEL_KEYS, t)}
+                    </Tag>
                   )}
                 </div>
 
@@ -743,17 +788,17 @@ function CasesPage() {
                         }
                         className="truncate text-left hover:text-foreground hover:underline"
                       >
-                        Lead: {c.lead_name ?? "Assign…"}
+                        {t("cases.cardLead")} {c.lead_name ?? t("cases.assignLead")}
                       </button>
                     ) : (
                       <span className="truncate">
-                        Lead: {c.lead_name ?? "—"}
+                        {t("cases.cardLead")} {c.lead_name ?? "—"}
                       </span>
                     )}
                   </div>
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <CalendarClock className="size-3.5 shrink-0" />
-                    <span>Deadline: {formatDate(c.next_deadline)}</span>
+                      <span>{t("cases.cardDeadline")} {formatDate(c.next_deadline, tag)}</span>
                   </div>
                 </div>
               </Card>
