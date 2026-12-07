@@ -28,6 +28,8 @@ import { Button } from "@/components/ui/button";
 import { NewClientSheet } from "@/components/new-client-sheet";
 import { cn } from "@/lib/utils";
 import { ListSkeleton } from "@/components/loading-skeletons";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag, type TranslationKey } from "@/i18n";
 
 export const Route = createFileRoute("/clients")({
   head: () => ({
@@ -44,11 +46,11 @@ export const Route = createFileRoute("/clients")({
 
 type SortKey = "name" | "active_cases" | "last_contact" | "next_hearing";
 
-const SORT_OPTIONS: { value: SortKey; label: string }[] = [
-  { value: "name", label: "Name (A–Z)" },
-  { value: "active_cases", label: "Most active matters" },
-  { value: "last_contact", label: "Most recent contact" },
-  { value: "next_hearing", label: "Next hearing soonest" },
+const SORT_OPTIONS: { value: SortKey; labelKey: TranslationKey }[] = [
+  { value: "name", labelKey: "clients.sort.name" },
+  { value: "active_cases", labelKey: "clients.sort.active" },
+  { value: "last_contact", labelKey: "clients.sort.contact" },
+  { value: "next_hearing", labelKey: "clients.sort.hearing" },
 ];
 const ALLOWED_ROLES = [
   "super_admin",
@@ -57,9 +59,9 @@ const ALLOWED_ROLES = [
   "junior_lawyer",
 ];
 
-function formatDate(value: string | null) {
+function formatDate(value: string | null, locale: string) {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString(undefined, {
+  return new Date(value).toLocaleDateString(locale, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -74,6 +76,8 @@ function initials(name: string) {
 }
 
 function ClientsPage() {
+  const { t, locale } = useLocale();
+  const tag = localeTag[locale];
   const { role } = useAuth();
   const fetchClients = useServerFn(listClients);
   const [search, setSearch] = useState("");
@@ -128,10 +132,10 @@ function ClientsPage() {
     return (
       <main className="dashboard-shell px-3 py-4 sm:px-5 sm:py-6 md:px-7 lg:px-8 xl:px-10">
         <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-          Clients
+          {t("clients.title")}
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          You do not have permission to view this page.
+          {t("clients.permission")}
         </p>
       </main>
     );
@@ -143,13 +147,13 @@ function ClientsPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-              Firm
+              {t("nav.group.firm")}
             </p>
             <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">
-              Clients
+              {t("clients.title")}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Clients accessible through your assigned matters
+              {t("clients.subtitle")}
             </p>
           </div>
 
@@ -159,7 +163,7 @@ function ClientsPage() {
               className="gap-1.5 border-0 bg-gradient-to-b from-[#F8F8F8] to-[#CFCFCF] text-[#1a1c20] shadow-[0_8px_20px_rgba(0,0,0,0.22)] hover:from-white hover:to-[#d8d8d8]"
             >
               <Plus className="size-4" />
-              New client
+              {t("clients.new")}
             </Button>
           )}
         </div>
@@ -171,12 +175,12 @@ function ClientsPage() {
         <Card className="border-white/[0.08] bg-[rgba(18,18,20,0.72)] p-3 shadow-[0_16px_40px_-24px_rgba(0,0,0,0.55)] sm:p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative min-w-0 flex-1">
-              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search name or reference…"
-                className="h-10 border-white/[0.08] bg-[#17191D] pl-9 focus-visible:ring-white/10"
+                placeholder={t("clients.search")}
+                className="h-10 border-white/[0.08] bg-[#17191D] ps-9 focus-visible:ring-white/10"
               />
             </div>
             <DropdownMenu modal={false}>
@@ -187,8 +191,7 @@ function ClientsPage() {
                   className="h-10 w-full justify-between border border-white/[0.08] bg-[#17191D] px-3 font-normal hover:bg-[#17191D] hover:text-foreground sm:w-56"
                 >
                   <span className="truncate">
-                    {SORT_OPTIONS.find((o) => o.value === sortKey)?.label ??
-                      "Sort by"}
+                    {t(SORT_OPTIONS.find((o) => o.value === sortKey)?.labelKey ?? "clients.sortBy")}
                   </span>
                   <ChevronDown className="size-4 shrink-0 opacity-50" />
                 </Button>
@@ -200,7 +203,7 @@ function ClientsPage() {
                     onSelect={() => setSortKey(opt.value)}
                     className="justify-between gap-2"
                   >
-                    {opt.label}
+                    {t(opt.labelKey)}
                     {sortKey === opt.value ? (
                       <Check className="size-4 shrink-0" />
                     ) : null}
@@ -216,7 +219,7 @@ function ClientsPage() {
         ) : error ? (
           <Card className="border-priority-high/25 bg-[rgba(18,18,20,0.72)] p-6">
             <p className="text-center text-sm text-priority-high">
-              Could not load clients.
+              {t("clients.loadError")}
             </p>
           </Card>
         ) : rows.length === 0 ? (
@@ -229,12 +232,12 @@ function ClientsPage() {
               <Briefcase className="size-6" />
             </div>
             <h3 className="relative mt-5 text-base font-semibold tracking-tight text-foreground">
-              No clients found
+              {t("clients.empty.title")}
             </h3>
             <p className="relative mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
               {search.trim()
-                ? "No clients match your search. Try a different name or reference."
-                : "Clients linked to your matters will appear here."}
+                ? t("clients.empty.search")
+                : t("clients.empty.default")}
             </p>
             {canCreate && !search.trim() ? (
               <Button
@@ -242,7 +245,7 @@ function ClientsPage() {
                 className="relative mt-6 gap-1.5 border-0 bg-gradient-to-b from-[#F8F8F8] to-[#CFCFCF] text-[#1a1c20] shadow-[0_8px_20px_rgba(0,0,0,0.22)] hover:from-white hover:to-[#d8d8d8]"
               >
                 <Plus className="size-4" />
-                Add first client
+                {t("clients.addFirst")}
               </Button>
             ) : null}
           </Card>
@@ -251,21 +254,24 @@ function ClientsPage() {
             <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3 sm:px-5">
               <div className="flex items-center gap-2">
                 <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                  Directory
+                  {t("clients.directory")}
                 </span>
                 <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[10px] font-semibold tabular-nums text-foreground/80">
                   {rows.length}
                 </span>
               </div>
               <span className="text-[11px] text-muted-foreground">
-                Sorted by{" "}
-                {sortKey === "name"
-                  ? "name"
-                  : sortKey === "active_cases"
-                    ? "active matters"
-                    : sortKey === "last_contact"
-                      ? "last contact"
-                      : "next hearing"}
+                {t("clients.sortedBy", {
+                  sort: t(
+                    sortKey === "name"
+                      ? "clients.sort.nameValue"
+                      : sortKey === "active_cases"
+                        ? "clients.sort.activeValue"
+                        : sortKey === "last_contact"
+                          ? "clients.sort.contactValue"
+                          : "clients.sort.hearingValue",
+                  ),
+                })}
               </span>
             </div>
 
@@ -295,7 +301,7 @@ function ClientsPage() {
                           )}
                         >
                           <Briefcase className="size-3" />
-                          {c.active_case_count} active
+                          {t("clients.activeCount", { count: c.active_case_count })}
                         </span>
                       </div>
 
@@ -306,12 +312,12 @@ function ClientsPage() {
                         </span>
                         <span className="inline-flex items-center gap-1.5">
                           <Clock className="size-3 shrink-0" />
-                          <span>Last contact {formatDate(c.last_contact_at)}</span>
+                          <span>{t("clients.lastContact", { date: formatDate(c.last_contact_at, tag) })}</span>
                         </span>
                         <span className="inline-flex items-center gap-1.5">
                           <CalendarClock className="size-3 shrink-0" />
                           <span>
-                            Next hearing {formatDate(c.next_hearing_at)}
+                            {t("clients.nextHearing", { date: formatDate(c.next_hearing_at, tag) })}
                           </span>
                         </span>
                       </div>
