@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { STAFF_ROLES } from "@/lib/roles";
+import { STAFF_ROLES, type StaffRole } from "@/lib/roles";
 
 function generateTempPassword(): string {
   const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -59,11 +59,12 @@ export const updateUserDetails = createServerFn({ method: "POST" })
     z
       .object({
         userId: z.string().uuid(),
-        fullName: z.string().trim().min(1).max(120),
+        fullName: z.string().trim().min(1).max(120).optional(),
         // Staff only — cannot turn an internal user into a portal client.
-        role: z.enum(STAFF_ROLES),
+        role: z.enum(STAFF_ROLES).optional(),
         phone: z.string().trim().max(40).optional().or(z.literal("")),
       })
+      .refine((value) => value.fullName !== undefined || value.role !== undefined || value.phone !== undefined)
       .parse(data),
   )
   .handler(async ({ data, context }) => {
@@ -83,19 +84,21 @@ export const updateUserDetails = createServerFn({ method: "POST" })
       );
     }
 
+    const updates: { full_name?: string; role?: StaffRole; phone?: string | null } = {};
+    if (data.fullName !== undefined) updates.full_name = data.fullName;
+    if (data.role !== undefined) updates.role = data.role;
+    if (data.phone !== undefined) updates.phone = data.phone || null;
+
     const { error } = await supabaseAdmin
       .from("profiles")
-      .update({
-        full_name: data.fullName,
-        role: data.role,
-        phone: data.phone ? data.phone : null,
-      })
+      .update(updates)
       .eq("id", data.userId);
     if (error) throw new Error(error.message);
 
     await writeAudit(supabaseAdmin, actorId, "user_updated", data.userId, {
-      full_name: data.fullName,
-      role: data.role,
+      ...(data.fullName !== undefined ? { full_name: data.fullName } : {}),
+      ...(data.role !== undefined ? { role: data.role } : {}),
+      ...(data.phone !== undefined ? { phone: data.phone || null } : {}),
     });
 
     return { status: "updated" as const };

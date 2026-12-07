@@ -772,7 +772,6 @@ export const en = {
   "users.creating": "Creating…",
   "users.create": "Create user",
   "users.rowActions": "Row actions",
-  "users.editDetails": "Edit role & details",
   "users.resetPassword": "Reset password",
   "users.deactivate": "Deactivate",
   "users.reactivate": "Reactivate",
@@ -1024,6 +1023,10 @@ export const en = {
   "users.details.enabled": "Enabled",
   "users.details.disabled": "Disabled",
   "users.details.userId": "User ID",
+  "users.editRole": "Edit role",
+  "users.editRoleTitle": "Edit role",
+  "users.editRoleDescription": "Change this user's staff role.",
+  "users.details.editButton": "Edit user details",
 } as const;
 
 export type TranslationKey = keyof typeof en;

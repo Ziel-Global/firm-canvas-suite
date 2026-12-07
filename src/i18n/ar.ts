@@ -774,7 +774,6 @@ export const ar: TranslationDict = {
   "users.creating": "جارٍ الإنشاء…",
   "users.create": "إنشاء مستخدم",
   "users.rowActions": "إجراءات المستخدم",
-  "users.editDetails": "تعديل الدور والبيانات",
   "users.resetPassword": "إعادة تعيين كلمة المرور",
   "users.deactivate": "إلغاء التفعيل",
   "users.reactivate": "إعادة التفعيل",
@@ -1026,4 +1025,8 @@ export const ar: TranslationDict = {
   "users.details.enabled": "مفعّلة",
   "users.details.disabled": "غير مفعّلة",
   "users.details.userId": "معرّف المستخدم",
+  "users.editRole": "تعديل الدور",
+  "users.editRoleTitle": "تعديل الدور",
+  "users.editRoleDescription": "غيّر الدور الوظيفي لهذا المستخدم.",
+  "users.details.editButton": "تعديل بيانات المستخدم",
 };

@@ -1,13 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState, type ReactNode } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
 import {
   ArrowLeft,
   CalendarClock,
   Hash,
   KeyRound,
   Mail,
+  Pencil,
   Phone,
   ShieldCheck,
   UserRound,
@@ -17,10 +19,21 @@ import { useAuth } from "@/contexts/auth-context";
 import { useLocale } from "@/contexts/locale-context";
 import { localeTag, type TranslationKey } from "@/i18n";
 import { getUserDetails } from "@/lib/users.functions";
+import { updateUserDetails } from "@/lib/user-actions.functions";
+import { STAFF_ROLES, type StaffRole } from "@/lib/roles";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export const Route = createFileRoute("/users_/$userId")({
   head: () => ({
@@ -41,11 +54,41 @@ function UserDetailsPage() {
   const tag = localeTag[locale];
   const { role } = useAuth();
   const { userId } = Route.useParams();
+  const queryClient = useQueryClient();
   const fetchUser = useServerFn(getUserDetails);
+  const saveUser = useServerFn(updateUserDetails);
+  const [editing, setEditing] = useState(false);
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [roleValue, setRoleValue] = useState<StaffRole>("junior_lawyer");
   const { data: user, isLoading, error } = useQuery({
     queryKey: ["user-details", userId],
     queryFn: () => fetchUser({ data: { userId } }),
     enabled: role === "super_admin",
+  });
+
+  useEffect(() => {
+    if (!user) return;
+    setFullName(user.full_name ?? "");
+    setPhone(user.phone ?? "");
+    setRoleValue(user.role as StaffRole);
+  }, [user]);
+
+  const editMutation = useMutation({
+    mutationFn: () => saveUser({
+      data: { userId, fullName: fullName.trim(), phone: phone.trim(), role: roleValue },
+    }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["user-details", userId] }),
+        queryClient.invalidateQueries({ queryKey: ["profiles"] }),
+      ]);
+      toast.success(t("users.toast.updated"));
+      setEditing(false);
+    },
+    onError: (cause: unknown) => toast.error(t("users.toast.updateError"), {
+      description: cause instanceof Error ? cause.message : t("users.toast.unexpected"),
+    }),
   });
 
   const formatDate = (value: string | null, includeTime = false) => {
@@ -114,7 +157,48 @@ function UserDetailsPage() {
             </Card>
 
             <section className="space-y-3">
-              <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted-foreground">{t("users.details.accountDetails")}</h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted-foreground">{t("users.details.accountDetails")}</h2>
+                <Button variant="outline" size="sm" onClick={() => {
+                  if (!editing && user) {
+                    setFullName(user.full_name ?? "");
+                    setPhone(user.phone ?? "");
+                    setRoleValue(user.role as StaffRole);
+                  }
+                  setEditing((value) => !value);
+                }}>
+                  <Pencil className="me-2 size-3.5" />
+                  {editing ? t("users.cancel") : t("users.details.editButton")}
+                </Button>
+              </div>
+              {editing ? (
+                <Card className="grid gap-4 border-white/[0.08] bg-[rgba(18,18,20,0.72)] p-5 sm:grid-cols-2">
+                  <div className="grid gap-2">
+                    <Label htmlFor="user-details-name">{t("users.fullName")}</Label>
+                    <Input id="user-details-name" value={fullName} onChange={(event) => setFullName(event.target.value)} />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="user-details-phone">{t("users.phone")}</Label>
+                    <Input id="user-details-phone" value={phone} onChange={(event) => setPhone(event.target.value)} />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label>{t("users.role")}</Label>
+                    <Select value={roleValue} onValueChange={(value) => setRoleValue(value as StaffRole)}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {STAFF_ROLES.map((staffRole) => (
+                          <SelectItem key={staffRole} value={staffRole}>{t((`role.${staffRole}`) as TranslationKey)}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex items-end justify-end">
+                    <Button onClick={() => editMutation.mutate()} disabled={editMutation.isPending || !fullName.trim()}>
+                      {editMutation.isPending ? t("users.saving") : t("users.saveChanges")}
+                    </Button>
+                  </div>
+                </Card>
+              ) : null}
               <div className="grid gap-3 sm:grid-cols-2">
                 <Detail label={t("users.email")} value={user.email || "—"} icon={<Mail />} />
                 <Detail label={t("users.phone")} value={user.phone || "—"} icon={<Phone />} />

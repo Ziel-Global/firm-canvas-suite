@@ -13,7 +13,6 @@ import {
 } from "@/lib/user-actions.functions";
 import type { ProfileRow } from "@/lib/users.functions";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Sheet,
@@ -61,8 +60,6 @@ export function UserRowActions({ user, t }: { user: ProfileRow; t: (key: Transla
   const queryClient = useQueryClient();
   const [editOpen, setEditOpen] = useState(false);
   const [confirm, setConfirm] = useState<Confirm>(null);
-  const [fullName, setFullName] = useState(user.full_name ?? "");
-  const [phone, setPhone] = useState(user.phone ?? "");
   const [roleValue, setRoleValue] = useState<StaffRole>(user.role as StaffRole);
 
   const update = useServerFn(updateUserDetails);
@@ -76,7 +73,7 @@ export function UserRowActions({ user, t }: { user: ProfileRow; t: (key: Transla
   const editMutation = useMutation({
     mutationFn: () =>
       update({
-        data: { userId: user.id, fullName, role: roleValue, phone },
+        data: { userId: user.id, role: roleValue },
       }),
     onSuccess: () => {
       toast.success(t("users.toast.updated"));
@@ -147,7 +144,7 @@ export function UserRowActions({ user, t }: { user: ProfileRow; t: (key: Transla
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setEditOpen(true)}>
-            {t("users.editDetails")}
+            {t("users.editRole")}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setConfirm("reset")}>
             {t("users.resetPassword")}
@@ -172,18 +169,10 @@ export function UserRowActions({ user, t }: { user: ProfileRow; t: (key: Transla
       <Sheet open={editOpen} onOpenChange={setEditOpen}>
         <SheetContent>
           <SheetHeader>
-            <SheetTitle>{t("users.editTitle")}</SheetTitle>
-            <SheetDescription>{t("users.editDescription")}</SheetDescription>
+            <SheetTitle>{t("users.editRoleTitle")}</SheetTitle>
+            <SheetDescription>{t("users.editRoleDescription")}</SheetDescription>
           </SheetHeader>
           <div className="grid gap-4 px-4 py-2">
-            <div className="grid gap-2">
-              <Label htmlFor="edit-name">{t("users.fullName")}</Label>
-              <Input
-                id="edit-name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-              />
-            </div>
             <div className="grid gap-2">
               <Label htmlFor="edit-role">{t("users.role")}</Label>
               <Select
@@ -202,19 +191,11 @@ export function UserRowActions({ user, t }: { user: ProfileRow; t: (key: Transla
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="edit-phone">{t("users.phone")}</Label>
-              <Input
-                id="edit-phone"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-              />
-            </div>
           </div>
           <SheetFooter>
             <Button
               onClick={() => editMutation.mutate()}
-              disabled={editMutation.isPending || fullName.trim() === ""}
+              disabled={editMutation.isPending}
             >
               {editMutation.isPending ? t("users.saving") : t("users.saveChanges")}
             </Button>
