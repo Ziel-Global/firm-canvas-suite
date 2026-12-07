@@ -65,6 +65,32 @@ const ROLE_LABEL_KEYS: Record<string, TranslationKey> = {
   support: "role.support",
 };
 
+const DASHBOARD_STAGE_KEYS: Record<string, TranslationKey> = {
+  "client intake": "dashboard.stage.clientIntake",
+  "no active stage": "dashboard.stage.noActiveStage",
+  "principal approval": "dashboard.stage.principalApproval",
+  "case research": "dashboard.stage.caseResearch",
+  "research & compliance check": "dashboard.stage.researchCompliance",
+};
+
+const DASHBOARD_TYPE_KEYS: Record<string, TranslationKey> = {
+  general: "dashboard.type.general",
+  property: "dashboard.type.property",
+  criminal_defence: "dashboard.type.criminalDefence",
+  other: "dashboard.type.other",
+  corporate: "dashboard.type.corporate",
+  litigation: "dashboard.type.litigation",
+};
+
+function localizedDashboardLabel(
+  value: string,
+  keys: Record<string, TranslationKey>,
+  t: (key: TranslationKey) => string,
+) {
+  const key = keys[value.trim().toLowerCase()];
+  return key ? t(key) : value;
+}
+
 function heatClass(open: number, overdue: number): string {
   if (overdue > 0)
     return "bg-priority-high/10 text-priority-high border-priority-high/25";
@@ -698,7 +724,7 @@ function OperationsDashboard() {
                   <div key={s.stage} className="space-y-1.5">
                     <div className="flex items-center justify-between gap-3 text-xs">
                       <span className="truncate font-medium text-foreground">
-                        {s.stage}
+                        {localizedDashboardLabel(s.stage, DASHBOARD_STAGE_KEYS, t)}
                       </span>
                       <span className="shrink-0 tabular-nums text-muted-foreground">
                         {s.count} · {pct}%
@@ -738,7 +764,7 @@ function OperationsDashboard() {
                   className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                 >
                   <span className="truncate text-sm text-foreground/90">
-                    {row.type}
+                    {localizedDashboardLabel(row.type, DASHBOARD_TYPE_KEYS, t)}
                   </span>
                   <span className="rounded-md bg-white/[0.05] px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
                     {row.count}

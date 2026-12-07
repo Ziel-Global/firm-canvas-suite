@@ -102,6 +102,17 @@ export const en = {
   "dashboard.member": "Member",
   "dashboard.workloadHint":
     "Highlighted rows indicate overdue work or high open-task load.",
+  "dashboard.stage.clientIntake": "Client Intake",
+  "dashboard.stage.noActiveStage": "No Active Stage",
+  "dashboard.stage.principalApproval": "Principal Approval",
+  "dashboard.stage.caseResearch": "Case Research",
+  "dashboard.stage.researchCompliance": "Research & Compliance Check",
+  "dashboard.type.general": "General",
+  "dashboard.type.property": "Property",
+  "dashboard.type.criminalDefence": "Criminal defence",
+  "dashboard.type.other": "Other",
+  "dashboard.type.corporate": "Corporate",
+  "dashboard.type.litigation": "Litigation",
 
   "portal.brandSub": "Client Portal",
   "portal.signOut": "Sign out",

@@ -104,6 +104,17 @@ export const ar: TranslationDict = {
   "dashboard.member": "العضو",
   "dashboard.workloadHint":
     "الصفوف المميزة تشير إلى عمل متأخر أو عبء مهام مفتوحة مرتفع.",
+  "dashboard.stage.clientIntake": "استقبال العميل",
+  "dashboard.stage.noActiveStage": "لا توجد مرحلة نشطة",
+  "dashboard.stage.principalApproval": "موافقة المدير المسؤول",
+  "dashboard.stage.caseResearch": "بحث القضية",
+  "dashboard.stage.researchCompliance": "البحث والتحقق من الامتثال",
+  "dashboard.type.general": "عام",
+  "dashboard.type.property": "عقارات",
+  "dashboard.type.criminalDefence": "الدفاع الجنائي",
+  "dashboard.type.other": "أخرى",
+  "dashboard.type.corporate": "الشركات",
+  "dashboard.type.litigation": "التقاضي",
 
   "portal.brandSub": "بوابة العميل",
   "portal.signOut": "تسجيل الخروج",
