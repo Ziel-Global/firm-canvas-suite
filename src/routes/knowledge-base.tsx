@@ -22,10 +22,19 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { ListSkeleton } from "@/components/loading-skeletons";
 import { useLocale } from "@/contexts/locale-context";
 import { localeTag, type TranslationKey } from "@/i18n";
+import { DarkDatePicker } from "@/components/dark-date-picker";
+import { format, parseISO } from "date-fns";
 
 export const Route = createFileRoute("/knowledge-base")({
   head: () => ({
@@ -55,21 +64,89 @@ const CASE_TYPES = [
 
 const CASE_TYPE_KEYS: Record<string, TranslationKey> = {
   "Civil Litigation": "knowledge.type.civil",
+  civil_litigation: "knowledge.type.civil",
   "Criminal Defence": "knowledge.type.criminal",
+  criminal_defence: "knowledge.type.criminal",
   "Family Law": "knowledge.type.family",
+  family_law: "knowledge.type.family",
   Corporate: "knowledge.type.corporate",
+  corporate: "knowledge.type.corporate",
   Conveyancing: "knowledge.type.conveyancing",
+  conveyancing: "knowledge.type.conveyancing",
   Employment: "knowledge.type.employment",
+  employment: "knowledge.type.employment",
   Immigration: "knowledge.type.immigration",
+  immigration: "knowledge.type.immigration",
   "Personal Injury": "knowledge.type.injury",
+  personal_injury: "knowledge.type.injury",
   "Intellectual Property": "knowledge.type.ip",
+  intellectual_property: "knowledge.type.ip",
+  General: "knowledge.type.general",
+  general: "knowledge.type.general",
 };
+
+const SUMMARY_ACTIVITY_KEYS: Record<string, TranslationKey> = {
+  "stage updated": "knowledge.summary.activity.stageUpdated",
+  "calendar event auto updated": "knowledge.summary.activity.calendarUpdated",
+  "document approved": "knowledge.summary.activity.documentApproved",
+  "document lock changed": "knowledge.summary.activity.documentLockChanged",
+  "document submitted for approval": "knowledge.summary.activity.documentSubmitted",
+  "case closed": "knowledge.summary.activity.caseClosed",
+};
+
+function localizeClosureSummary(
+  summary: string,
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string,
+  locale: string,
+) {
+  return summary.split("\n").map((sourceLine) => {
+    let line = sourceLine;
+    const caseLine = line.match(/^CASE: (.*?) \| CLIENT: (.*)$/);
+    if (caseLine) {
+      return `${t("knowledge.summary.case")}: ${caseLine[1]} · ${t("knowledge.summary.client")}: ${caseLine[2]}`;
+    }
+
+    const typeLine = line.match(/^TYPE: (.*?) \| OPENED: (.*)$/);
+    if (typeLine) {
+      const typeKey = CASE_TYPE_KEYS[typeLine[1]];
+      const type = typeKey ? t(typeKey) : typeLine[1];
+      const opened = typeLine[2] === "Unknown"
+        ? t("knowledge.summary.unknown")
+        : new Date(typeLine[2]).toLocaleDateString(locale);
+      return `${t("knowledge.summary.type")}: ${type} · ${t("knowledge.summary.opened")}: ${opened}`;
+    }
+
+    const stagesLine = line.match(/^STAGES COMPLETED \((\d+)\/(\d+)\):$/);
+    if (stagesLine) return t("knowledge.summary.stages", { completed: stagesLine[1], total: stagesLine[2] });
+    const documentsLine = line.match(/^DOCUMENTS \((\d+) total, (\d+) approved\):$/);
+    if (documentsLine) return t("knowledge.summary.documents", { total: documentsLine[1], approved: documentsLine[2] });
+    if (line === "KEY ACTIVITIES:") return t("knowledge.summary.activities");
+    if (line === "STRATEGY NOTES:") return t("knowledge.summary.notes");
+    const openTasksLine = line.match(/^OPEN TASKS AT CLOSURE: (\d+)$/);
+    if (openTasksLine) return t("knowledge.summary.openTasks", { count: openTasksLine[1] });
+
+    const milestoneLine = line.match(/^(\s*•\s*)(.*) \(completed (.*)\)$/);
+    if (milestoneLine) {
+      return `${milestoneLine[1]}${milestoneLine[2]} (${t("knowledge.summary.completed")} ${new Date(milestoneLine[3]).toLocaleDateString(locale)})`;
+    }
+
+    line = line.replace("No stages completed", t("knowledge.summary.noStages"));
+    line = line.replace("No recorded activities", t("knowledge.summary.noActivities"));
+    line = line.replace("No notes recorded", t("knowledge.summary.noNotes"));
+
+    const activityLine = line.match(/^(\s*•\s*)(\d{1,2}\/\d{1,2}\/\d{4}): (.+)$/);
+    if (activityLine) {
+      const date = new Date(activityLine[2]).toLocaleDateString(locale);
+      const actionKey = SUMMARY_ACTIVITY_KEYS[activityLine[3].toLowerCase()];
+      const action = actionKey ? t(actionKey) : activityLine[3];
+      return `${activityLine[1]}${date}: ${action}`;
+    }
+    return line;
+  }).join("\n");
+}
 
 const fieldClass =
   "h-10 border-white/[0.08] bg-[#17191D] focus-visible:ring-white/10";
-const selectClass =
-  "h-10 w-full rounded-md border border-white/[0.08] bg-[#17191D] px-3 text-sm text-foreground outline-none focus:border-white/20";
-
 function KnowledgeBasePage() {
   const { t, locale } = useLocale();
   const tag = localeTag[locale];
@@ -204,18 +281,22 @@ function KnowledgeBasePage() {
                 <Label className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
                   {t("knowledge.matterType")}
                 </Label>
-                <select
-                  className={selectClass}
-                  value={caseType}
-                  onChange={(e) => setCaseType(e.target.value)}
+                <Select
+                  value={caseType || "all"}
+                  onValueChange={(value) => setCaseType(value === "all" ? "" : value)}
                 >
-                  <option value="">{t("knowledge.allTypes")}</option>
+                  <SelectTrigger className="h-10 w-full border-white/[0.08] bg-[#17191D]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t("knowledge.allTypes")}</SelectItem>
                   {CASE_TYPES.map((type) => (
-                    <option key={type} value={type}>
+                    <SelectItem key={type} value={type}>
                       {t(CASE_TYPE_KEYS[type])}
-                    </option>
+                    </SelectItem>
                   ))}
-                </select>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-1.5 sm:col-span-2 lg:col-span-2">
@@ -234,11 +315,11 @@ function KnowledgeBasePage() {
                 <Label className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
                   {t("knowledge.closedFrom")}
                 </Label>
-                <Input
-                  type="date"
-                  className={fieldClass}
-                  value={fromDate}
-                  onChange={(e) => setFromDate(e.target.value)}
+                <DarkDatePicker
+                  className={cn("w-full", fieldClass)}
+                  placeholder={t("knowledge.pickDate")}
+                  value={fromDate ? parseISO(fromDate) : undefined}
+                  onChange={(date) => setFromDate(date ? format(date, "yyyy-MM-dd") : "")}
                 />
               </div>
 
@@ -246,11 +327,11 @@ function KnowledgeBasePage() {
                 <Label className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
                   {t("knowledge.closedTo")}
                 </Label>
-                <Input
-                  type="date"
-                  className={fieldClass}
-                  value={toDate}
-                  onChange={(e) => setToDate(e.target.value)}
+                <DarkDatePicker
+                  className={cn("w-full", fieldClass)}
+                  placeholder={t("knowledge.pickDate")}
+                  value={toDate ? parseISO(toDate) : undefined}
+                  onChange={(date) => setToDate(date ? format(date, "yyyy-MM-dd") : "")}
                 />
               </div>
             </div>
@@ -430,8 +511,10 @@ function KBCaseCard({
                 {t("knowledge.closureSummary")}
               </p>
               <div className="mt-2 rounded-xl border border-white/[0.08] bg-[#141518] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-                <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-foreground/85">
-                  {record.closure_summary || t("knowledge.noSummary")}
+                <pre dir="auto" className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-foreground/85">
+                  {record.closure_summary
+                    ? localizeClosureSummary(record.closure_summary, t, tag)
+                    : t("knowledge.noSummary")}
                 </pre>
               </div>
             </div>

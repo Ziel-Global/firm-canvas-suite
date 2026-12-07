@@ -1,5 +1,6 @@
 import * as React from "react";
 import { format } from "date-fns";
+import { ar as arabicDateLocale } from "date-fns/locale";
 import { CalendarIcon } from "lucide-react";
 import { DayButton, getDefaultClassNames } from "react-day-picker";
 
@@ -11,6 +12,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { useLocale } from "@/contexts/locale-context";
 
 interface DarkDatePickerProps {
   value?: Date;
@@ -30,6 +32,8 @@ export function DarkDatePicker({
   className,
   align = "start",
 }: DarkDatePickerProps) {
+  const { locale } = useLocale();
+  const dateLocale = locale === "ar" ? arabicDateLocale : undefined;
   const [open, setOpen] = React.useState(false);
 
   return (
@@ -38,13 +42,13 @@ export function DarkDatePicker({
         <Button
           variant="outline"
           className={cn(
-            "justify-start text-left font-normal",
+            "justify-start text-start font-normal",
             !value && "text-muted-foreground",
             className,
           )}
         >
-          <CalendarIcon className="mr-2 size-4" />
-          {value ? format(value, "PPP") : <span>{placeholder}</span>}
+          <CalendarIcon className="me-2 size-4" />
+          {value ? format(value, "PPP", { locale: dateLocale }) : <span>{placeholder}</span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -54,6 +58,7 @@ export function DarkDatePicker({
       >
         <Calendar
           mode="single"
+          locale={dateLocale}
           selected={value}
           onSelect={(date) => {
             onChange?.(date);
