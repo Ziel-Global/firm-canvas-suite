@@ -27,6 +27,8 @@ import { Button } from "@/components/ui/button";
 import { MemberDrillDownSheet } from "@/components/member-drilldown-sheet";
 import { CaseDrillDownSheet } from "@/components/case-drilldown-sheet";
 import { useAuth } from "@/contexts/auth-context";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag, type TranslationKey } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ListSkeleton } from "@/components/loading-skeletons";
@@ -51,16 +53,16 @@ const HEALTH_MAP: Record<string, "ontrack" | "atrisk" | "overdue"> = {
   overdue: "overdue",
 };
 
-const HEALTH_LABELS: Record<string, string> = {
-  on_track: "On track",
-  at_risk: "At risk",
-  overdue: "Overdue",
+const HEALTH_LABEL_KEYS: Record<string, TranslationKey> = {
+  on_track: "health.on_track",
+  at_risk: "health.at_risk",
+  overdue: "health.overdue",
 };
 
-const ROLE_LABELS: Record<string, string> = {
-  senior_lawyer: "Senior Lawyer",
-  junior_lawyer: "Junior Lawyer",
-  support: "Support",
+const ROLE_LABEL_KEYS: Record<string, TranslationKey> = {
+  senior_lawyer: "role.senior_lawyer",
+  junior_lawyer: "role.junior_lawyer",
+  support: "role.support",
 };
 
 function heatClass(open: number, overdue: number): string {
@@ -72,10 +74,10 @@ function heatClass(open: number, overdue: number): string {
   return "bg-transparent text-muted-foreground border-white/[0.06]";
 }
 
-function formatWhen(iso: string | null) {
+function formatWhen(iso: string | null, locale: string) {
   if (!iso) return "—";
   try {
-    return new Date(iso).toLocaleString(undefined, {
+    return new Date(iso).toLocaleString(locale, {
       month: "short",
       day: "numeric",
       hour: "numeric",
@@ -86,10 +88,10 @@ function formatWhen(iso: string | null) {
   }
 }
 
-function formatDue(iso: string | null) {
-  if (!iso) return "No due date";
+function formatDue(iso: string | null, locale: string, noDueLabel: string) {
+  if (!iso) return noDueLabel;
   try {
-    return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, {
+    return new Date(`${iso}T00:00:00`).toLocaleDateString(locale, {
       month: "short",
       day: "numeric",
     });
@@ -100,12 +102,13 @@ function formatDue(iso: string | null) {
 
 function DashboardPage() {
   const { role, loading } = useAuth();
+  const { t } = useLocale();
 
   if (loading || !role) {
     return (
       <main className="dashboard-shell min-h-[calc(100dvh-3.5rem)] px-3 py-4 sm:px-5 sm:py-6 md:px-7 lg:px-8 xl:px-10">
         <div className="mx-auto w-full max-w-[1440px] pt-10">
-          <PremiumLoaderPanel label="Loading your dashboard…" />
+          <PremiumLoaderPanel label={t("dashboard.loading")} />
         </div>
       </main>
     );
@@ -129,9 +132,7 @@ function DashboardPage() {
 
   return (
     <main className="dashboard-shell min-h-[calc(100dvh-3.5rem)] px-3 py-4 sm:px-5 sm:py-6 md:px-7 lg:px-8 xl:px-10">
-      <p className="text-sm text-muted-foreground">
-        No dashboard is configured for this role.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("dashboard.noRole")}</p>
     </main>
   );
 }
@@ -146,6 +147,8 @@ function DashboardShell({ children }: { children: ReactNode }) {
 
 function MyWorkspaceDashboard() {
   const { profile, role } = useAuth();
+  const { t, locale } = useLocale();
+  const tag = localeTag[locale];
   const fetchMine = useServerFn(getMyDashboard);
   const [caseSheet, setCaseSheet] = useState<{
     id: string;
@@ -174,21 +177,28 @@ function MyWorkspaceDashboard() {
   };
 
   const firstName =
-    (d.displayName ?? profile?.full_name ?? "there").trim().split(/\s+/)[0] ||
-    "there";
+    (
+      d.displayName ??
+      profile?.full_name ??
+      t("dashboard.greetingFallback")
+    )
+      .trim()
+      .split(/\s+/)[0] || t("dashboard.greetingFallback");
+
+  const roleKey = ROLE_LABEL_KEYS[d.role ?? role ?? ""];
 
   return (
     <DashboardShell>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-            {ROLE_LABELS[d.role ?? role ?? ""] ?? "Workspace"}
+            {roleKey ? t(roleKey) : t("shell.workspace")}
           </p>
           <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">
-            Welcome back, {firstName}
+            {t("dashboard.welcomeBack", { name: firstName })}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Your matters, tasks, and hearings · refreshes every 60 seconds
+            {t("dashboard.mySubtitle")}
           </p>
         </div>
         <RefreshButton onClick={() => refetch()} busy={isFetching} />
@@ -196,25 +206,25 @@ function MyWorkspaceDashboard() {
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard
-          label="My matters"
+          label={t("dashboard.myMatters")}
           value={d.activeCases}
           icon={<Briefcase className="size-4" />}
           linkTo="/cases"
         />
         <KpiCard
-          label="Open tasks"
+          label={t("dashboard.openTasks")}
           value={d.openTasks}
           icon={<CheckSquare className="size-4" />}
           linkTo="/tasks"
         />
         <KpiCard
-          label="Due today"
+          label={t("dashboard.dueToday")}
           value={d.tasksDueToday}
           icon={<Calendar className="size-4" />}
           linkTo="/tasks"
         />
         <KpiCard
-          label="Overdue"
+          label={t("dashboard.overdue")}
           value={d.tasksOverdue}
           icon={<AlertTriangle className="size-4" />}
           alert={d.tasksOverdue > 0}
@@ -224,18 +234,18 @@ function MyWorkspaceDashboard() {
 
       <section className="grid gap-3 sm:grid-cols-3">
         <KpiCard
-          label="On track"
+          label={t("dashboard.onTrack")}
           value={d.healthCounts.on_track}
           icon={<StatusDot status="ontrack" label="" />}
         />
         <KpiCard
-          label="At risk"
+          label={t("dashboard.atRisk")}
           value={d.healthCounts.at_risk}
           icon={<StatusDot status="atrisk" label="" />}
           alert={d.healthCounts.at_risk > 0}
         />
         <KpiCard
-          label="Matters overdue"
+          label={t("dashboard.mattersOverdue")}
           value={d.healthCounts.overdue}
           icon={<AlertTriangle className="size-4" />}
           alert={d.healthCounts.overdue > 0}
@@ -245,7 +255,7 @@ function MyWorkspaceDashboard() {
       <section className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         <Panel className="min-w-0 overflow-hidden">
           <PanelHeader
-            title="Needs attention"
+            title={t("dashboard.needsAttention")}
             icon={<ShieldAlert className="size-4 text-priority-high/90" />}
             trailing={
               d.attention.length > 0 ? (
@@ -264,7 +274,7 @@ function MyWorkspaceDashboard() {
             <div className="mt-6 flex flex-col items-center py-8 text-center">
               <StatusDot status="ontrack" label="" />
               <p className="mt-3 text-sm text-muted-foreground">
-                Your matters look healthy.
+                {t("dashboard.mattersHealthy")}
               </p>
             </div>
           ) : (
@@ -274,7 +284,7 @@ function MyWorkspaceDashboard() {
                   <button
                     type="button"
                     onClick={() => setCaseSheet({ id: c.id, title: c.title })}
-                    className="flex w-full flex-col gap-2 py-3 text-left transition-colors hover:text-foreground sm:flex-row sm:items-start sm:justify-between"
+                    className="flex w-full flex-col gap-2 py-3 text-start transition-colors hover:text-foreground sm:flex-row sm:items-start sm:justify-between"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-foreground">
@@ -294,7 +304,11 @@ function MyWorkspaceDashboard() {
                     </div>
                     <StatusDot
                       status={HEALTH_MAP[c.health ?? "on_track"] ?? "ontrack"}
-                      label={HEALTH_LABELS[c.health ?? ""] ?? ""}
+                      label={
+                        HEALTH_LABEL_KEYS[c.health ?? ""]
+                          ? t(HEALTH_LABEL_KEYS[c.health ?? ""])
+                          : ""
+                      }
                     />
                   </button>
                 </li>
@@ -305,13 +319,13 @@ function MyWorkspaceDashboard() {
 
         <Panel className="min-w-0 overflow-hidden">
           <PanelHeader
-            title="My open tasks"
+            title={t("dashboard.myOpenTasks")}
             icon={<CheckSquare className="size-4" />}
             trailing={
               <Button asChild variant="ghost" size="sm" className="h-8 gap-1 text-xs">
                 <Link to="/tasks">
-                  Board
-                  <ChevronRight className="size-3.5" />
+                  {t("dashboard.board")}
+                  <ChevronRight className="size-3.5 rtl:rotate-180" />
                 </Link>
               </Button>
             }
@@ -319,25 +333,26 @@ function MyWorkspaceDashboard() {
           {isLoading ? (
             <ListSkeleton rows={4} className="mt-4" />
           ) : d.myTasks.length === 0 ? (
-            <EmptyState>No open tasks assigned to you.</EmptyState>
+            <EmptyState>{t("dashboard.noOpenTasks")}</EmptyState>
           ) : (
             <ul className="mt-3 divide-y divide-white/[0.06]">
-              {d.myTasks.map((t) => {
+              {d.myTasks.map((task) => {
                 const overdue =
-                  t.due_date != null &&
-                  t.due_date < new Date().toISOString().slice(0, 10);
+                  task.due_date != null &&
+                  task.due_date < new Date().toISOString().slice(0, 10);
                 return (
                   <li
-                    key={t.id}
+                    key={task.id}
                     className="flex items-start justify-between gap-3 py-3"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-foreground">
-                        {t.title}
+                        {task.title}
                       </p>
                       <p className="mt-1 truncate text-xs text-muted-foreground">
-                        {[t.case_ref, t.case_title].filter(Boolean).join(" · ") ||
-                          "No matter"}
+                        {[task.case_ref, task.case_title]
+                          .filter(Boolean)
+                          .join(" · ") || t("dashboard.noMatter")}
                       </p>
                     </div>
                     <span
@@ -348,7 +363,11 @@ function MyWorkspaceDashboard() {
                           : "text-muted-foreground",
                       )}
                     >
-                      {formatDue(t.due_date)}
+                      {formatDue(
+                        task.due_date,
+                        tag,
+                        t("dashboard.noDueDate"),
+                      )}
                     </span>
                   </li>
                 );
@@ -361,13 +380,13 @@ function MyWorkspaceDashboard() {
       <section className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         <Panel className="min-w-0 overflow-hidden">
           <PanelHeader
-            title="My matters"
+            title={t("dashboard.myMatters")}
             icon={<Briefcase className="size-4" />}
             trailing={
               <Button asChild variant="ghost" size="sm" className="h-8 gap-1 text-xs">
                 <Link to="/cases">
-                  All matters
-                  <ChevronRight className="size-3.5" />
+                  {t("dashboard.allMatters")}
+                  <ChevronRight className="size-3.5 rtl:rotate-180" />
                 </Link>
               </Button>
             }
@@ -375,7 +394,7 @@ function MyWorkspaceDashboard() {
           {isLoading ? (
             <ListSkeleton rows={4} className="mt-4" />
           ) : d.myCases.length === 0 ? (
-            <EmptyState>No active matters on your desk.</EmptyState>
+            <EmptyState>{t("dashboard.noActiveMatters")}</EmptyState>
           ) : (
             <ul className="mt-3 divide-y divide-white/[0.06]">
               {d.myCases.map((c) => (
@@ -399,7 +418,7 @@ function MyWorkspaceDashboard() {
                         label=""
                         className="gap-0"
                       />
-                      <ChevronRight className="size-4 text-muted-foreground" />
+                      <ChevronRight className="size-4 text-muted-foreground rtl:rotate-180" />
                     </div>
                   </Link>
                 </li>
@@ -410,13 +429,13 @@ function MyWorkspaceDashboard() {
 
         <Panel className="min-w-0 overflow-hidden">
           <PanelHeader
-            title="Upcoming hearings"
+            title={t("dashboard.upcomingHearings")}
             icon={<Calendar className="size-4" />}
             trailing={
               <Button asChild variant="ghost" size="sm" className="h-8 gap-1 text-xs">
                 <Link to="/calendar">
-                  Calendar
-                  <ChevronRight className="size-3.5" />
+                  {t("dashboard.calendar")}
+                  <ChevronRight className="size-3.5 rtl:rotate-180" />
                 </Link>
               </Button>
             }
@@ -424,16 +443,16 @@ function MyWorkspaceDashboard() {
           {isLoading ? (
             <ListSkeleton rows={3} className="mt-4" />
           ) : d.upcomingHearings.length === 0 ? (
-            <EmptyState>No upcoming hearings on your matters.</EmptyState>
+            <EmptyState>{t("dashboard.noUpcomingHearings")}</EmptyState>
           ) : (
             <ul className="mt-3 divide-y divide-white/[0.06]">
               {d.upcomingHearings.map((h) => (
                 <li key={h.id} className="py-3">
                   <p className="text-sm font-medium text-foreground">
-                    {h.title ?? "Hearing"}
+                    {h.title ?? t("dashboard.hearing")}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {formatWhen(h.starts_at)}
+                    {formatWhen(h.starts_at, tag)}
                     {h.location ? ` · ${h.location}` : ""}
                   </p>
                   {(h.case_ref || h.case_title) && (
@@ -458,6 +477,7 @@ function MyWorkspaceDashboard() {
 }
 
 function AdminDashboard() {
+  const { t } = useLocale();
   const fetchDashboard = useServerFn(getOperationsDashboard);
   const { data, isLoading, refetch, isFetching } = useQuery({
     queryKey: ["ops-dashboard-admin"],
@@ -483,13 +503,13 @@ function AdminDashboard() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-            Firm overview
+            {t("dashboard.firmOverview")}
           </p>
           <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">
-            Operations snapshot
+            {t("dashboard.opsSnapshot")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Limited view · refreshes every 60 seconds
+            {t("dashboard.limitedView")}
           </p>
         </div>
         <RefreshButton onClick={() => refetch()} busy={isFetching} />
@@ -514,23 +534,23 @@ function AdminDashboard() {
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard
-              label="Active Matters"
+              label={t("dashboard.activeMatters")}
               value={d.totalActiveCases}
               icon={<Briefcase className="size-4" />}
             />
             <KpiCard
-              label="Tasks Due Today"
+              label={t("dashboard.tasksDueToday")}
               value={d.tasksDueToday}
               icon={<CheckSquare className="size-4" />}
             />
             <KpiCard
-              label="Overdue Tasks"
+              label={t("dashboard.overdueTasks")}
               value={d.tasksOverdue}
               icon={<AlertTriangle className="size-4" />}
               alert={d.tasksOverdue > 0}
             />
             <KpiCard
-              label="Pending Approvals"
+              label={t("dashboard.pendingApprovals")}
               value={d.pendingApprovals}
               icon={<ClipboardCheck className="size-4" />}
             />
@@ -538,14 +558,14 @@ function AdminDashboard() {
 
           <Panel>
             <PanelHeader
-              title="Firm-wide calendar"
+              title={t("dashboard.firmWideCalendar")}
               icon={<Layers className="size-4" />}
             />
             <p className="mt-2 text-sm text-muted-foreground">
-              View upcoming deadlines, hearings, and events across active matters.
+              {t("dashboard.firmWideCalendarDesc")}
             </p>
             <Button asChild variant="outline" className="mt-5">
-              <Link to="/calendar">Open calendar</Link>
+              <Link to="/calendar">{t("dashboard.openCalendar")}</Link>
             </Button>
           </Panel>
         </>
@@ -555,6 +575,7 @@ function AdminDashboard() {
 }
 
 function OperationsDashboard() {
+  const { t } = useLocale();
   const fetchDashboard = useServerFn(getOperationsDashboard);
   const [memberSheet, setMemberSheet] = useState<{
     id: string;
@@ -589,13 +610,13 @@ function OperationsDashboard() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-            Command centre
+            {t("dashboard.commandCentre")}
           </p>
           <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">
-            Operations Dashboard
+            {t("dashboard.opsDashboard")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Firm-wide snapshot · live every 60 seconds
+            {t("dashboard.firmWideSnapshot")}
           </p>
         </div>
         <RefreshButton onClick={() => refetch()} busy={isFetching} />
@@ -604,29 +625,29 @@ function OperationsDashboard() {
       {/* KPI strip */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <KpiCard
-          label="Active Matters"
+          label={t("dashboard.activeMatters")}
           value={d.totalActiveCases}
           icon={<Briefcase className="size-4" />}
         />
         <KpiCard
-          label="On Track"
+          label={t("dashboard.onTrack")}
           value={d.healthCounts.on_track}
           icon={<StatusDot status="ontrack" label="" />}
         />
         <KpiCard
-          label="At Risk"
+          label={t("dashboard.atRisk")}
           value={d.healthCounts.at_risk}
           icon={<StatusDot status="atrisk" label="" />}
           alert={d.healthCounts.at_risk > 0}
         />
         <KpiCard
-          label="Overdue"
+          label={t("dashboard.overdue")}
           value={d.healthCounts.overdue}
           icon={<AlertTriangle className="size-4" />}
           alert={d.healthCounts.overdue > 0}
         />
         <KpiCard
-          label="Pending Approvals"
+          label={t("dashboard.pendingApprovals")}
           value={d.pendingApprovals}
           icon={<ClipboardCheck className="size-4" />}
           alert={d.pendingApprovals > 0}
@@ -638,13 +659,13 @@ function OperationsDashboard() {
       {/* Task focus */}
       <section className="grid gap-3 sm:grid-cols-2">
         <TaskStrip
-          label="Tasks due today"
+          label={t("dashboard.tasksDueTodayShort")}
           value={d.tasksDueToday}
           icon={<CheckSquare className="size-4" />}
           linkTo="/tasks"
         />
         <TaskStrip
-          label="Overdue tasks"
+          label={t("dashboard.overdueTasksShort")}
           value={d.tasksOverdue}
           icon={<AlertTriangle className="size-4" />}
           linkTo="/tasks"
@@ -656,7 +677,7 @@ function OperationsDashboard() {
       <section className="grid gap-3 lg:grid-cols-12">
         <Panel className="lg:col-span-8">
           <PanelHeader
-            title="Matters by stage"
+            title={t("dashboard.mattersByStage")}
             icon={<Layers className="size-4" />}
           />
           {isLoading ? (
@@ -666,7 +687,7 @@ function OperationsDashboard() {
               <Skeleton className="h-3 w-[70%]" />
             </div>
           ) : d.casesByStage.length === 0 ? (
-            <EmptyState>No active stages.</EmptyState>
+            <EmptyState>{t("dashboard.noActiveStages")}</EmptyState>
           ) : (
             <div className="mt-5 space-y-4">
               {d.casesByStage.map((s) => {
@@ -685,7 +706,7 @@ function OperationsDashboard() {
                     </div>
                     <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-white/55 to-white/25 transition-all duration-700"
+                        className="h-full rounded-full bg-gradient-to-r from-white/55 to-white/25 transition-all duration-700 rtl:bg-gradient-to-l"
                         style={{ width: `${Math.max(pct, 2)}%` }}
                       />
                     </div>
@@ -698,7 +719,7 @@ function OperationsDashboard() {
 
         <Panel className="lg:col-span-4">
           <PanelHeader
-            title="By matter type"
+            title={t("dashboard.byMatterType")}
             icon={<TrendingUp className="size-4" />}
           />
           {isLoading ? (
@@ -708,19 +729,19 @@ function OperationsDashboard() {
               <Skeleton className="h-3 w-[55%]" />
             </div>
           ) : d.casesByType.length === 0 ? (
-            <EmptyState>No data.</EmptyState>
+            <EmptyState>{t("dashboard.noData")}</EmptyState>
           ) : (
             <ul className="mt-4 divide-y divide-white/[0.06]">
-              {d.casesByType.slice(0, 8).map((t) => (
+              {d.casesByType.slice(0, 8).map((row) => (
                 <li
-                  key={t.type}
+                  key={row.type}
                   className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                 >
                   <span className="truncate text-sm text-foreground/90">
-                    {t.type}
+                    {row.type}
                   </span>
                   <span className="rounded-md bg-white/[0.05] px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
-                    {t.count}
+                    {row.count}
                   </span>
                 </li>
               ))}
@@ -733,7 +754,7 @@ function OperationsDashboard() {
       <section className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         <Panel className="min-w-0 overflow-hidden">
           <PanelHeader
-            title="Needs attention"
+            title={t("dashboard.needsAttention")}
             icon={<ShieldAlert className="size-4 text-priority-high/90" />}
             trailing={
               d.attention.length > 0 ? (
@@ -754,7 +775,7 @@ function OperationsDashboard() {
             <div className="mt-6 flex flex-col items-center py-8 text-center">
               <StatusDot status="ontrack" label="" />
               <p className="mt-3 text-sm text-muted-foreground">
-                All matters are on track.
+                {t("dashboard.allOnTrack")}
               </p>
             </div>
           ) : (
@@ -766,7 +787,7 @@ function OperationsDashboard() {
                     onClick={() =>
                       setCaseSheet({ id: c.id, title: c.title })
                     }
-                    className="flex w-full flex-col gap-2 py-3 text-left transition-colors hover:text-foreground sm:flex-row sm:items-start sm:justify-between sm:gap-3"
+                    className="flex w-full flex-col gap-2 py-3 text-start transition-colors hover:text-foreground sm:flex-row sm:items-start sm:justify-between sm:gap-3"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="break-words text-sm font-medium text-foreground [overflow-wrap:anywhere] sm:line-clamp-2">
@@ -801,13 +822,17 @@ function OperationsDashboard() {
                         status={
                           HEALTH_MAP[c.health ?? "on_track"] ?? "ontrack"
                         }
-                        label={HEALTH_LABELS[c.health ?? ""] ?? ""}
+                        label={
+                          HEALTH_LABEL_KEYS[c.health ?? ""]
+                            ? t(HEALTH_LABEL_KEYS[c.health ?? ""])
+                            : ""
+                        }
                       />
                       <span
                         className="rounded-md p-1 text-muted-foreground"
                         aria-hidden
                       >
-                        <ChevronRight className="size-4" />
+                        <ChevronRight className="size-4 rtl:rotate-180" />
                       </span>
                     </div>
                   </button>
@@ -819,7 +844,7 @@ function OperationsDashboard() {
 
         <Panel className="min-w-0 overflow-hidden">
           <PanelHeader
-            title="Team workload"
+            title={t("dashboard.teamWorkload")}
             icon={<User className="size-4" />}
           />
 
@@ -831,7 +856,7 @@ function OperationsDashboard() {
               <Skeleton className="h-9 w-full rounded-lg" />
             </div>
           ) : d.teamWorkload.length === 0 ? (
-            <EmptyState>No team members found.</EmptyState>
+            <EmptyState>{t("dashboard.noTeamMembers")}</EmptyState>
           ) : (
             <div className="mt-4 w-full min-w-0">
               {/* Mobile — full-width stacked cards */}
@@ -844,7 +869,7 @@ function OperationsDashboard() {
                         setMemberSheet({ id: m.id, name: m.name })
                       }
                       className={cn(
-                        "box-border flex w-full min-w-0 max-w-full flex-col items-stretch gap-2.5 rounded-xl border px-3 py-3 text-left text-sm transition-all hover:border-white/15 hover:bg-white/[0.03]",
+                        "box-border flex w-full min-w-0 max-w-full flex-col items-stretch gap-2.5 rounded-xl border px-3 py-3 text-start text-sm transition-all hover:border-white/15 hover:bg-white/[0.03]",
                         heatClass(m.open_tasks, m.overdue_tasks),
                       )}
                     >
@@ -854,7 +879,7 @@ function OperationsDashboard() {
                       <div className="grid w-full min-w-0 grid-cols-3 gap-2">
                         <div className="min-w-0 rounded-lg bg-black/25 px-1.5 py-2 text-center">
                           <span className="block text-[10px] uppercase tracking-wider text-muted-foreground">
-                            Matters
+                            {t("dashboard.matters")}
                           </span>
                           <span className="mt-0.5 block text-xs tabular-nums">
                             {m.active_cases}
@@ -862,7 +887,7 @@ function OperationsDashboard() {
                         </div>
                         <div className="min-w-0 rounded-lg bg-black/25 px-1.5 py-2 text-center">
                           <span className="block text-[10px] uppercase tracking-wider text-muted-foreground">
-                            Tasks
+                            {t("dashboard.tasks")}
                           </span>
                           <span className="mt-0.5 block text-xs tabular-nums">
                             {m.open_tasks}
@@ -870,7 +895,7 @@ function OperationsDashboard() {
                         </div>
                         <div className="min-w-0 rounded-lg bg-black/25 px-1.5 py-2 text-center">
                           <span className="block text-[10px] uppercase tracking-wider text-muted-foreground">
-                            Overdue
+                            {t("dashboard.overdue")}
                           </span>
                           <span
                             className={cn(
@@ -890,10 +915,10 @@ function OperationsDashboard() {
               {/* Desktop / tablet — table rows */}
               <div className="hidden w-full min-w-0 space-y-1.5 md:block">
                 <div className="grid w-full grid-cols-[minmax(0,1fr)_3.5rem_3.25rem_3.75rem] gap-2 px-2.5 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                  <span>Member</span>
-                  <span className="text-right">Matters</span>
-                  <span className="text-right">Tasks</span>
-                  <span className="text-right">Overdue</span>
+                  <span>{t("dashboard.member")}</span>
+                  <span className="text-end">{t("dashboard.matters")}</span>
+                  <span className="text-end">{t("dashboard.tasks")}</span>
+                  <span className="text-end">{t("dashboard.overdue")}</span>
                 </div>
                 {d.teamWorkload.map((m) => (
                   <button
@@ -903,20 +928,20 @@ function OperationsDashboard() {
                       setMemberSheet({ id: m.id, name: m.name })
                     }
                     className={cn(
-                      "grid w-full min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_3.5rem_3.25rem_3.75rem] items-center gap-2 rounded-xl border px-2.5 py-2.5 text-left text-sm transition-all hover:border-white/15 hover:bg-white/[0.03]",
+                      "grid w-full min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_3.5rem_3.25rem_3.75rem] items-center gap-2 rounded-xl border px-2.5 py-2.5 text-start text-sm transition-all hover:border-white/15 hover:bg-white/[0.03]",
                       heatClass(m.open_tasks, m.overdue_tasks),
                     )}
                   >
                     <span className="truncate font-medium">{m.name}</span>
-                    <span className="text-right text-xs tabular-nums">
+                    <span className="text-end text-xs tabular-nums">
                       {m.active_cases}
                     </span>
-                    <span className="text-right text-xs tabular-nums">
+                    <span className="text-end text-xs tabular-nums">
                       {m.open_tasks}
                     </span>
                     <span
                       className={cn(
-                        "text-right text-xs font-semibold tabular-nums",
+                        "text-end text-xs font-semibold tabular-nums",
                         m.overdue_tasks > 0 && "text-priority-high",
                       )}
                     >
@@ -927,7 +952,7 @@ function OperationsDashboard() {
               </div>
 
               <p className="px-1 pt-3 text-[10px] leading-relaxed text-muted-foreground">
-                Highlighted rows indicate overdue work or high open-task load.
+                {t("dashboard.workloadHint")}
               </p>
             </div>
           )}
@@ -955,6 +980,7 @@ function RefreshButton({
   onClick: () => void;
   busy: boolean;
 }) {
+  const { t } = useLocale();
   return (
     <Button
       variant="ghost"
@@ -964,7 +990,7 @@ function RefreshButton({
       className="gap-2 border border-white/[0.08] bg-white/[0.03] text-muted-foreground hover:bg-white/[0.06] hover:text-foreground"
     >
       <RefreshCw className={cn("size-3.5", busy && "animate-spin")} />
-      Refresh
+      {t("dashboard.refresh")}
     </Button>
   );
 }
@@ -1005,7 +1031,7 @@ function PanelHeader({
       <h2 className="text-sm font-semibold tracking-tight text-foreground">
         {title}
       </h2>
-      {trailing ? <div className="ml-auto">{trailing}</div> : null}
+      {trailing ? <div className="ms-auto">{trailing}</div> : null}
     </div>
   );
 }
@@ -1118,7 +1144,7 @@ function TaskStrip({
             {value}
           </p>
         </div>
-        <ArrowRight className="size-4 shrink-0 text-muted-foreground/70" />
+        <ArrowRight className="size-4 shrink-0 text-muted-foreground/70 rtl:rotate-180" />
       </Card>
     </Link>
   );

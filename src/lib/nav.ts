@@ -16,44 +16,46 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import type { TranslationKey } from "@/i18n";
+
 export interface NavItem {
-  title: string;
+  titleKey: TranslationKey;
   url: string;
   icon: LucideIcon;
 }
 
 export interface NavGroup {
-  label: string;
+  labelKey: TranslationKey;
   items: NavItem[];
 }
 
 export const NAV_GROUPS: NavGroup[] = [
   {
-    label: "Workspace",
+    labelKey: "nav.group.workspace",
     items: [
-      { title: "Dashboard", url: "/", icon: LayoutDashboard },
-      { title: "Matters", url: "/cases", icon: Briefcase },
-      { title: "Calendar", url: "/calendar", icon: Calendar },
-      { title: "Tasks", url: "/tasks", icon: CheckSquare },
-      { title: "Documents", url: "/documents", icon: FileText },
-      { title: "Approvals", url: "/approvals", icon: BadgeCheck },
+      { titleKey: "nav.dashboard", url: "/", icon: LayoutDashboard },
+      { titleKey: "nav.matters", url: "/cases", icon: Briefcase },
+      { titleKey: "nav.calendar", url: "/calendar", icon: Calendar },
+      { titleKey: "nav.tasks", url: "/tasks", icon: CheckSquare },
+      { titleKey: "nav.documents", url: "/documents", icon: FileText },
+      { titleKey: "nav.approvals", url: "/approvals", icon: BadgeCheck },
     ],
   },
   {
-    label: "Firm",
+    labelKey: "nav.group.firm",
     items: [
-      { title: "Clients", url: "/clients", icon: Users },
-      { title: "Billing", url: "/billing", icon: Receipt },
-      { title: "Reports", url: "/reports", icon: BarChart3 },
-      { title: "Knowledge Base", url: "/knowledge-base", icon: Library },
-      { title: "Users", url: "/users", icon: UserCog },
-      { title: "Settings", url: "/settings", icon: Settings },
-      { title: "AI Lab", url: "/ai-lab", icon: Bot },
+      { titleKey: "nav.clients", url: "/clients", icon: Users },
+      { titleKey: "nav.billing", url: "/billing", icon: Receipt },
+      { titleKey: "nav.reports", url: "/reports", icon: BarChart3 },
+      { titleKey: "nav.knowledgeBase", url: "/knowledge-base", icon: Library },
+      { titleKey: "nav.users", url: "/users", icon: UserCog },
+      { titleKey: "nav.settings", url: "/settings", icon: Settings },
+      { titleKey: "nav.aiLab", url: "/ai-lab", icon: Bot },
     ],
   },
   {
-    label: "Account",
-    items: [{ title: "Profile", url: "/profile", icon: UserRound }],
+    labelKey: "nav.group.account",
+    items: [{ titleKey: "nav.profile", url: "/profile", icon: UserRound }],
   },
 ];
 
@@ -133,10 +135,9 @@ export function navGroupsForRole(role: AppRole | null | undefined): NavGroup[] {
   })).filter((group) => group.items.length > 0);
 }
 
-export function titleForPath(pathname: string): string {
+export function titleKeyForPath(pathname: string): TranslationKey {
   const match = NAV_ITEMS.find((item) =>
     item.url === "/" ? pathname === "/" : pathname.startsWith(item.url),
   );
-  return match?.title ?? "Dashboard";
+  return match?.titleKey ?? "nav.dashboard";
 }
-

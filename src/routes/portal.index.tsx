@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Briefcase, Calendar, Download, FileText, ChevronRight, Receipt } from "lucide-react";
-import { format, parseISO } from "date-fns";
 
 import {
   getPortalDocumentDownloadUrl,
@@ -12,6 +11,8 @@ import {
 import { PremiumLoaderPanel } from "@/components/premium-loader";
 import { StatusDot } from "@/components/ui/status-dot";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag, type TranslationKey } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/portal/")({
@@ -24,27 +25,41 @@ const HEALTH_MAP: Record<string, "ontrack" | "atrisk" | "overdue"> = {
   overdue: "overdue",
 };
 
-const STATUS_LABELS: Record<string, string> = {
-  open: "Open",
-  on_hold: "On hold",
-  closed: "Closed",
-  archived: "Archived",
+const STATUS_LABEL_KEYS: Record<string, TranslationKey> = {
+  open: "status.open",
+  on_hold: "status.on_hold",
+  closed: "status.closed",
+  archived: "status.archived",
 };
 
-function formatWhen(iso: string | null) {
+const HEALTH_LABEL_KEYS: Record<string, TranslationKey> = {
+  on_track: "health.on_track",
+  at_risk: "health.at_risk",
+  overdue: "health.overdue",
+};
+
+function formatWhen(iso: string | null, locale: string) {
   if (!iso) return "—";
   try {
-    return format(parseISO(iso), "d MMM yyyy · h:mm a");
+    return new Date(iso).toLocaleString(locale, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
   } catch {
     return iso;
   }
 }
 
-function money(n: number | null | undefined) {
-  return (n ?? 0).toLocaleString(undefined, { style: "currency", currency: "USD" });
+function money(n: number | null | undefined, locale: string) {
+  return (n ?? 0).toLocaleString(locale, { style: "currency", currency: "USD" });
 }
 
 function PortalHomePage() {
+  const { t, locale } = useLocale();
+  const tag = localeTag[locale];
   const loadHome = useServerFn(getPortalHome);
   const getDownload = useServerFn(getPortalDocumentDownloadUrl);
   const loadInvoices = useServerFn(getPortalInvoices);
@@ -68,13 +83,13 @@ function PortalHomePage() {
   });
 
   if (isLoading) {
-    return <PremiumLoaderPanel label="Loading your matters…" />;
+    return <PremiumLoaderPanel label={t("portal.loadingMatters")} />;
   }
 
   if (error || !data) {
     return (
       <div className="glass-card page-enter rounded-[var(--radius-card)] p-6 text-sm text-muted-foreground">
-        {error instanceof Error ? error.message : "Unable to load the portal."}
+        {error instanceof Error ? error.message : t("portal.loadError")}
       </div>
     );
   }
@@ -83,28 +98,33 @@ function PortalHomePage() {
     <div className="page-enter space-y-10">
       <header className="space-y-2">
         <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-          Client portal
+          {t("portal.eyebrow")}
         </p>
         <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          {data.clientName ? `Welcome, ${data.clientName}` : "Your matters"}
+          {data.clientName
+            ? t("portal.welcome", { name: data.clientName })
+            : t("portal.yourMatters")}
         </h1>
         <p className="max-w-xl text-sm text-muted-foreground">
-          Matter status, documents shared with you, and upcoming hearing dates —
-          nothing else from the firm workspace.
+          {t("portal.subtitle")}
         </p>
       </header>
 
       <section className="space-y-3">
         <div className="flex items-center gap-2 text-foreground">
           <Briefcase className="size-4 text-muted-foreground" />
-          <h2 className="text-sm font-semibold tracking-wide">Your matters</h2>
+          <h2 className="text-sm font-semibold tracking-wide">
+            {t("portal.yourMatters")}
+          </h2>
         </div>
         {data.cases.length === 0 ? (
-          <EmptyState message="No matters are linked to your account yet." />
+          <EmptyState message={t("portal.noMatters")} />
         ) : (
           <ul className="space-y-2">
             {data.cases.map((c) => {
               const health = c.health ? HEALTH_MAP[c.health] : undefined;
+              const statusKey = c.status ? STATUS_LABEL_KEYS[c.status] : null;
+              const healthKey = c.health ? HEALTH_LABEL_KEYS[c.health] : null;
               return (
                 <li key={c.id}>
                   <Link
@@ -124,7 +144,7 @@ function PortalHomePage() {
                         ) : null}
                         {c.status ? (
                           <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                            {STATUS_LABELS[c.status] ?? c.status}
+                            {statusKey ? t(statusKey) : c.status}
                           </span>
                         ) : null}
                       </div>
@@ -134,11 +154,15 @@ function PortalHomePage() {
                       {health ? (
                         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                           <StatusDot status={health} label="" className="gap-0 text-xs" />
-                          <span className="capitalize">{c.health?.replaceAll("_", " ")}</span>
+                          <span>
+                            {healthKey
+                              ? t(healthKey)
+                              : c.health?.replaceAll("_", " ")}
+                          </span>
                         </div>
                       ) : null}
                     </div>
-                    <ChevronRight className="size-4 shrink-0 text-muted-foreground opacity-60 transition group-hover:opacity-100" />
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground opacity-60 transition group-hover:opacity-100 rtl:rotate-180" />
                   </Link>
                 </li>
               );
@@ -151,19 +175,21 @@ function PortalHomePage() {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-foreground">
             <Receipt className="size-4 text-muted-foreground" />
-            <h2 className="text-sm font-semibold tracking-wide">Invoices</h2>
+            <h2 className="text-sm font-semibold tracking-wide">
+              {t("portal.invoices")}
+            </h2>
           </div>
           {invoicesQuery.data && invoicesQuery.data.length > 0 ? (
             <Link
               to="/portal/invoices"
               className="text-xs text-muted-foreground hover:text-foreground"
             >
-              View all
+              {t("portal.viewAll")}
             </Link>
           ) : null}
         </div>
         {invoices.length === 0 ? (
-          <EmptyState message="No invoices yet." />
+          <EmptyState message={t("portal.noInvoices")} />
         ) : (
           <ul className="space-y-2">
             {invoices.map((inv) => (
@@ -176,11 +202,11 @@ function PortalHomePage() {
                   <div className="min-w-0 space-y-1">
                     <p className="font-mono text-[11px] text-muted-foreground">{inv.invoice_number}</p>
                     <p className="truncate text-sm font-medium text-foreground">
-                      {inv.case_title ?? "Matter"}
+                      {inv.case_title ?? t("portal.matter")}
                     </p>
                   </div>
-                  <div className="shrink-0 text-right">
-                    <p className="text-sm font-medium text-foreground">{money(inv.total)}</p>
+                  <div className="shrink-0 text-end">
+                    <p className="text-sm font-medium text-foreground">{money(inv.total, tag)}</p>
                     <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
                       {inv.status.replace(/_/g, " ")}
                     </p>
@@ -195,10 +221,12 @@ function PortalHomePage() {
       <section className="space-y-3">
         <div className="flex items-center gap-2 text-foreground">
           <Calendar className="size-4 text-muted-foreground" />
-          <h2 className="text-sm font-semibold tracking-wide">Upcoming hearings</h2>
+          <h2 className="text-sm font-semibold tracking-wide">
+            {t("portal.upcomingHearings")}
+          </h2>
         </div>
         {data.hearings.length === 0 ? (
-          <EmptyState message="No upcoming hearings on your matters." />
+          <EmptyState message={t("portal.noHearings")} />
         ) : (
           <ul className="space-y-2">
             {data.hearings.map((h) => (
@@ -207,10 +235,10 @@ function PortalHomePage() {
                 className="glass-card rounded-[var(--radius-card)] px-4 py-3.5"
               >
                 <p className="text-sm font-medium text-foreground">
-                  {h.title ?? "Hearing"}
+                  {h.title ?? t("portal.hearing")}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {formatWhen(h.starts_at)}
+                  {formatWhen(h.starts_at, tag)}
                   {h.location ? ` · ${h.location}` : ""}
                 </p>
                 {(h.case_ref || h.case_title) && (
@@ -228,10 +256,12 @@ function PortalHomePage() {
       <section className="space-y-3">
         <div className="flex items-center gap-2 text-foreground">
           <FileText className="size-4 text-muted-foreground" />
-          <h2 className="text-sm font-semibold tracking-wide">Shared documents</h2>
+          <h2 className="text-sm font-semibold tracking-wide">
+            {t("portal.sharedDocuments")}
+          </h2>
         </div>
         {data.documents.length === 0 ? (
-          <EmptyState message="No documents have been shared with you yet." />
+          <EmptyState message={t("portal.noDocuments")} />
         ) : (
           <ul className="space-y-2">
             {data.documents.map((d) => (
@@ -257,11 +287,11 @@ function PortalHomePage() {
                     onClick={() => download.mutate(d.id)}
                   >
                     <Download className="size-3.5" />
-                    Download
+                    {t("portal.download")}
                   </Button>
                 ) : (
                   <span className="shrink-0 text-[11px] text-muted-foreground">
-                    View only
+                    {t("portal.viewOnly")}
                   </span>
                 )}
               </li>

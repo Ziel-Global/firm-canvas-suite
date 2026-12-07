@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { navGroupsForRole } from "@/lib/nav";
 import { useAuth } from "@/contexts/auth-context";
+import { useLocale } from "@/contexts/locale-context";
 
 const STORAGE_KEY = "sas-sidebar-collapsed";
 
@@ -121,7 +122,9 @@ export function AppSidebar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { role, signOut } = useAuth();
   const { collapsed, toggle, mobileOpen, closeMobile } = useAppSidebar();
+  const { t, dir } = useLocale();
   const navGroups = navGroupsForRole(role);
+  const isRtl = dir === "rtl";
 
   const isActive = (url: string) =>
     url === "/" ? pathname === "/" : pathname.startsWith(url);
@@ -131,7 +134,7 @@ export function AppSidebar() {
       {/* Scrim — phones only */}
       <button
         type="button"
-        aria-label="Close menu"
+        aria-label={t("shell.closeMenu")}
         tabIndex={mobileOpen ? 0 : -1}
         onClick={closeMobile}
         className={cn(
@@ -148,12 +151,19 @@ export function AppSidebar() {
         className={cn(
           // Pin with dvh — avoids Android Chromium “fixed scrolls with page”
           // when backdrop-filter / background-attachment:fixed fight the compositor.
-          "app-sidebar fixed top-0 left-0 z-50 flex flex-col",
-          "h-dvh max-h-dvh w-[min(18rem,88vw)] border-r border-white/[0.08]",
-          "bg-[#0c0c0e] shadow-[inset_-1px_0_0_rgba(255,255,255,0.03)]",
+          "app-sidebar fixed top-0 z-50 flex flex-col",
+          "h-dvh max-h-dvh w-[min(18rem,88vw)] border-white/[0.08]",
+          "bg-[#0c0c0e]",
           "transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-          // Mobile: off-canvas drawer
-          mobileOpen ? "translate-x-0" : "-translate-x-full",
+          isRtl
+            ? "border-s shadow-[inset_1px_0_0_rgba(255,255,255,0.03)]"
+            : "border-e shadow-[inset_-1px_0_0_rgba(255,255,255,0.03)]",
+          // Mobile: off-canvas drawer (mirrored in RTL)
+          mobileOpen
+            ? "translate-x-0"
+            : isRtl
+              ? "translate-x-full"
+              : "-translate-x-full",
           // Desktop: always visible rail; width depends on collapse
           "lg:translate-x-0 lg:transition-[width] lg:duration-300",
           collapsed ? "lg:w-[4.25rem]" : "lg:w-64",
@@ -180,7 +190,7 @@ export function AppSidebar() {
             <div className="flex size-10 shrink-0 items-center justify-center">
               <img
                 src="/onlylogo.png"
-                alt="Firm logo"
+                alt={t("shell.firmLogo")}
                 className="size-10 scale-[2.75] object-contain"
               />
             </div>
@@ -191,10 +201,10 @@ export function AppSidebar() {
               )}
             >
               <span className="truncate text-sm font-semibold tracking-tight text-foreground">
-              Verdio
+                Verdio
               </span>
               <span className="text-[11px] text-muted-foreground">
-                Operations
+                {t("shell.operations")}
               </span>
             </div>
           </div>
@@ -203,7 +213,7 @@ export function AppSidebar() {
           <button
             type="button"
             onClick={closeMobile}
-            aria-label="Close menu"
+            aria-label={t("shell.closeMenu")}
             className={cn(
               "flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-muted-foreground lg:hidden",
               "transition-colors hover:border-white/15 hover:bg-white/[0.08] hover:text-foreground",
@@ -216,7 +226,9 @@ export function AppSidebar() {
           <button
             type="button"
             onClick={toggle}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={
+              collapsed ? t("shell.expandSidebar") : t("shell.collapseSidebar")
+            }
             aria-expanded={!collapsed}
             className={cn(
               "hidden size-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-muted-foreground lg:flex",
@@ -233,7 +245,7 @@ export function AppSidebar() {
           <div className={cn("relative px-3 pb-3", collapsed && "lg:px-2")}>
             <Button
               asChild
-              title="New matter"
+              title={t("shell.newMatter")}
               className={cn(
                 "w-full gap-2 font-semibold",
                 collapsed ? "lg:justify-center lg:px-0" : "justify-start",
@@ -243,7 +255,9 @@ export function AppSidebar() {
             >
               <Link to="/cases" search={{ new: true }} onClick={closeMobile}>
                 <Plus className="size-4 shrink-0" />
-                <span className={cn(collapsed && "lg:sr-only")}>New</span>
+                <span className={cn(collapsed && "lg:sr-only")}>
+                  {t("shell.new")}
+                </span>
               </Link>
             </Button>
           </div>
@@ -257,23 +271,24 @@ export function AppSidebar() {
           )}
         >
           {navGroups.map((group) => (
-            <div key={group.label} className="mb-4">
+            <div key={group.labelKey} className="mb-4">
               <p
                 className={cn(
                   "px-2 pb-2 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground",
                   collapsed && "lg:sr-only",
                 )}
               >
-                {group.label}
+                {t(group.labelKey)}
               </p>
               <ul className="flex flex-col gap-0.5">
                 {group.items.map((item) => {
                   const active = isActive(item.url);
+                  const title = t(item.titleKey);
                   return (
-                    <li key={item.title}>
+                    <li key={item.titleKey}>
                       <Link
                         to={item.url}
-                        title={item.title}
+                        title={title}
                         aria-current={active ? "page" : undefined}
                         onClick={closeMobile}
                         className={cn(
@@ -299,7 +314,7 @@ export function AppSidebar() {
                             collapsed && "lg:sr-only",
                           )}
                         >
-                          {item.title}
+                          {title}
                         </span>
                       </Link>
                     </li>
@@ -320,7 +335,7 @@ export function AppSidebar() {
           <button
             type="button"
             onClick={() => void signOut()}
-            title="Sign out"
+            title={t("shell.signOut")}
             className={cn(
               "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors",
               "hover:bg-priority-high/10 hover:text-priority-high",
@@ -328,7 +343,9 @@ export function AppSidebar() {
             )}
           >
             <LogOut className="size-[18px] shrink-0" strokeWidth={1.75} />
-            <span className={cn(collapsed && "lg:sr-only")}>Sign out</span>
+            <span className={cn(collapsed && "lg:sr-only")}>
+              {t("shell.signOut")}
+            </span>
           </button>
         </div>
       </aside>
@@ -347,7 +364,7 @@ export function AppMain({ children }: { children: ReactNode }) {
         // Phones: full width (drawer overlays). Desktop: pad past the rail so scroll can tuck under it.
         // Keep overflow visible on x so board columns can bleed to the viewport edges.
         "overflow-x-clip bg-canvas",
-        collapsed ? "lg:pl-[4.25rem]" : "lg:pl-64",
+        collapsed ? "lg:ps-[4.25rem]" : "lg:ps-64",
       )}
     >
       {children}

@@ -4,10 +4,13 @@ import { Menu, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { SmartSearchBar } from "@/components/smart-search-bar";
-import { titleForPath } from "@/lib/nav";
+import { titleKeyForPath } from "@/lib/nav";
 import { NotificationsDropdown } from "@/components/notifications-dropdown";
 import { useAuth } from "@/contexts/auth-context";
+import { useLocale } from "@/contexts/locale-context";
 import { useAppSidebar } from "@/components/app-sidebar";
+import { LanguageToggle } from "@/components/language-toggle";
+import type { TranslationKey } from "@/i18n";
 
 interface TopBarProps {
   title?: string;
@@ -21,22 +24,28 @@ function userInitials(name: string | null | undefined, email?: string | null) {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-function roleLabel(role: string | null) {
-  if (!role) return null;
-  return role.replace(/_/g, " ");
-}
+const ROLE_LABEL_KEYS: Record<string, TranslationKey> = {
+  super_admin: "role.super_admin",
+  admin: "role.admin",
+  senior_lawyer: "role.senior_lawyer",
+  junior_lawyer: "role.junior_lawyer",
+  support: "role.support",
+  client: "role.client",
+};
 
 export function TopBar({ title, className }: TopBarProps) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const sectionTitle = title ?? titleForPath(pathname);
+  const { t } = useLocale();
+  const sectionTitle = title ?? t(titleKeyForPath(pathname));
   const { profile, user, role } = useAuth();
   const { openMobile } = useAppSidebar();
 
   const displayName =
     profile?.full_name?.trim() ||
     user?.email?.split("@")[0] ||
-    "Account";
+    t("shell.account");
   const initials = userInitials(profile?.full_name, user?.email);
+  const roleKey = role ? ROLE_LABEL_KEYS[role] : null;
 
   return (
     <header className={cn("sticky top-0 z-20", className)}>
@@ -55,7 +64,7 @@ export function TopBar({ title, className }: TopBarProps) {
             <button
               type="button"
               onClick={openMobile}
-              aria-label="Open menu"
+              aria-label={t("shell.openMenu")}
               className={cn(
                 "flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-muted-foreground lg:hidden",
                 "transition-colors hover:border-white/15 hover:bg-white/[0.08] hover:text-foreground",
@@ -67,7 +76,7 @@ export function TopBar({ title, className }: TopBarProps) {
 
             <div className="min-w-0">
               <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-                Workspace
+                {t("shell.workspace")}
               </p>
               <h1 className="mt-0.5 truncate text-base font-semibold tracking-tight text-foreground sm:text-lg">
                 {sectionTitle}
@@ -79,14 +88,15 @@ export function TopBar({ title, className }: TopBarProps) {
             <SmartSearchBar />
           </div>
 
-          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="ms-auto flex shrink-0 items-center gap-2 sm:gap-3">
+            <LanguageToggle />
             <NotificationsDropdown />
 
             <Link
               to="/profile"
-              title="View profile"
+              title={t("shell.viewProfile")}
               className={cn(
-                "flex items-center gap-2.5 rounded-full border border-white/[0.08] bg-white/[0.03] py-1 pr-3 pl-1",
+                "flex items-center gap-2.5 rounded-full border border-white/[0.08] bg-white/[0.03] py-1 pe-3 ps-1",
                 "transition-colors hover:border-white/15 hover:bg-white/[0.07]",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20",
               )}
@@ -98,9 +108,9 @@ export function TopBar({ title, className }: TopBarProps) {
                 <span className="block max-w-[9rem] truncate text-xs font-medium tracking-tight text-foreground">
                   {displayName}
                 </span>
-                {role ? (
+                {roleKey ? (
                   <span className="block max-w-[9rem] truncate text-[10px] capitalize text-muted-foreground">
-                    {roleLabel(role)}
+                    {t(roleKey)}
                   </span>
                 ) : null}
               </span>
@@ -113,7 +123,7 @@ export function TopBar({ title, className }: TopBarProps) {
               >
                 <Link to="/cases" search={{ new: true }}>
                   <Plus className="size-3.5" />
-                  New matter
+                  {t("shell.newMatter")}
                 </Link>
               </Button>
             )}

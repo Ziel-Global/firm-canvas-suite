@@ -18,6 +18,7 @@ import { GlobalLoadingBar } from "@/components/global-loading-bar";
 import { PremiumLoaderPanel } from "@/components/premium-loader";
 import { TopBar } from "@/components/top-bar";
 import { AuthProvider } from "@/contexts/auth-context";
+import { LocaleProvider } from "@/contexts/locale-context";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
@@ -121,7 +122,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap",
       },
       {
         rel: "stylesheet",
@@ -137,11 +138,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark" style={{ colorScheme: "only dark" }}>
+    <html lang="en" dir="ltr" className="dark" style={{ colorScheme: "only dark" }}>
       <head>
         <HeadContent />
         <meta name="color-scheme" content="only dark" />
         <meta name="theme-color" content="#1a1d24" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var l=localStorage.getItem("verdio-locale");if(l==="ar"){var d=document.documentElement;d.lang="ar";d.dir="rtl";d.classList.add("locale-ar");}}catch(e){}})();`,
+          }}
+        />
       </head>
       <body className="dark" style={{ colorScheme: "only dark" }}>
         {children}
@@ -176,27 +182,29 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        {isAuthRoute || isPortalRoute ? (
-          <>
-            {!isAuthRoute ? <GlobalLoadingBar /> : null}
-            <Outlet />
-          </>
-        ) : (
-          <AppSidebarProvider>
-            <div className="min-h-screen min-w-0 max-w-[100vw] overflow-x-hidden bg-canvas">
-              <GlobalLoadingBar />
-              <AppSidebar />
-              <AppMain>
-                <TopBar />
-                {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-                <Outlet />
-              </AppMain>
-            </div>
-          </AppSidebarProvider>
-        )}
-        <Toaster richColors position="top-right" closeButton />
-      </AuthProvider>
+      <LocaleProvider>
+        <AuthProvider>
+          {isAuthRoute || isPortalRoute ? (
+            <>
+              {!isAuthRoute ? <GlobalLoadingBar /> : null}
+              <Outlet />
+            </>
+          ) : (
+            <AppSidebarProvider>
+              <div className="min-h-screen min-w-0 max-w-[100vw] overflow-x-hidden bg-canvas">
+                <GlobalLoadingBar />
+                <AppSidebar />
+                <AppMain>
+                  <TopBar />
+                  {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+                  <Outlet />
+                </AppMain>
+              </div>
+            </AppSidebarProvider>
+          )}
+          <Toaster richColors position="top-right" closeButton />
+        </AuthProvider>
+      </LocaleProvider>
     </QueryClientProvider>
   );
 }

@@ -3,11 +3,14 @@ import { LogOut } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useAuth } from "@/contexts/auth-context";
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
+import { LanguageToggle } from "@/components/language-toggle";
 import { cn } from "@/lib/utils";
 
 export function ClientPortalShell({ children }: { children: ReactNode }) {
   const { profile, signOut } = useAuth();
+  const { t } = useLocale();
   const navigate = useNavigate();
 
   async function handleSignOut() {
@@ -29,11 +32,12 @@ export function ClientPortalShell({ children }: { children: ReactNode }) {
             />
             <div>
               <p className="client-portal__brand-name">SAS Associates</p>
-              <p className="client-portal__brand-sub">Client Portal</p>
+              <p className="client-portal__brand-sub">{t("portal.brandSub")}</p>
             </div>
           </Link>
 
           <div className="client-portal__header-actions">
+            <LanguageToggle />
             {profile?.full_name ? (
               <span className="client-portal__user">{profile.full_name}</span>
             ) : null}
@@ -45,7 +49,7 @@ export function ClientPortalShell({ children }: { children: ReactNode }) {
               onClick={() => void handleSignOut()}
             >
               <LogOut className="size-3.5" />
-              Sign out
+              {t("portal.signOut")}
             </Button>
           </div>
         </div>
