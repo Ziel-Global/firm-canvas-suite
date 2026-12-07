@@ -18,14 +18,24 @@ import { Textarea } from "@/components/ui/textarea";
 import { Pill } from "@/components/ui/pill";
 import { RecordPaymentSheet } from "@/components/record-payment-sheet";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag, type TranslationKey } from "@/i18n";
 
-const STATUS_LABELS: Record<string, string> = {
-  draft: "Draft",
-  sent: "Sent",
-  partially_paid: "Partially paid",
-  paid: "Paid",
-  overdue: "Overdue",
-  void: "Void",
+const STATUS_LABELS: Record<string, TranslationKey> = {
+  draft: "billing.status.draft",
+  sent: "billing.status.sent",
+  partially_paid: "billing.status.partiallyPaid",
+  paid: "billing.status.paid",
+  overdue: "billing.status.overdue",
+  void: "billing.status.void",
+};
+
+const PAYMENT_METHOD_KEYS: Record<string, TranslationKey> = {
+  check: "billing.payment.method.check",
+  wire: "billing.payment.method.wire",
+  cash: "billing.payment.method.cash",
+  card_offline: "billing.payment.method.card",
+  other: "billing.payment.method.other",
 };
 
 const STATUS_TONE: Record<string, string> = {
@@ -37,8 +47,17 @@ const STATUS_TONE: Record<string, string> = {
   void: "border-white/10 bg-white/[0.03] text-muted-foreground line-through",
 };
 
-function money(n: number | null | undefined) {
-  return (n ?? 0).toLocaleString(undefined, { style: "currency", currency: "USD" });
+function money(n: number | null | undefined, locale: string) {
+  return (n ?? 0).toLocaleString(locale, { style: "currency", currency: "USD" });
+}
+
+function formatDate(value: string | null, locale: string) {
+  if (!value) return "—";
+  return new Date(`${value}T00:00:00`).toLocaleDateString(locale, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
 }
 
 interface EditableLineItem {
@@ -59,6 +78,8 @@ export function InvoiceDetailContent({
   isAdmin: boolean;
   onVoided?: () => void;
 }) {
+  const { t, locale } = useLocale();
+  const tag = localeTag[locale];
   const queryClient = useQueryClient();
   const fetchInvoice = useServerFn(getInvoiceDetail);
   const fetchPayments = useServerFn(getInvoicePayments);
@@ -116,7 +137,7 @@ export function InvoiceDetailContent({
         },
       }),
     onSuccess: () => {
-      toast.success("Draft saved");
+      toast.success(t("billing.toast.draftSaved"));
       queryClient.invalidateQueries({ queryKey: ["invoice-detail", invoiceId] });
     },
     onError: (err: Error) => toast.error(err.message),
@@ -125,7 +146,7 @@ export function InvoiceDetailContent({
   const sendMutation = useMutation({
     mutationFn: () => send({ data: { invoiceId } }),
     onSuccess: () => {
-      toast.success("Invoice sent");
+      toast.success(t("billing.toast.invoiceSent"));
       queryClient.invalidateQueries({ queryKey: ["invoice-detail", invoiceId] });
       queryClient.invalidateQueries({ queryKey: ["case-invoices"] });
       queryClient.invalidateQueries({ queryKey: ["case-time-entries"] });
@@ -137,7 +158,7 @@ export function InvoiceDetailContent({
   const voidMutation = useMutation({
     mutationFn: () => voidMutationFn({ data: { invoiceId } }),
     onSuccess: () => {
-      toast.success("Invoice voided");
+      toast.success(t("billing.toast.invoiceVoided"));
       queryClient.invalidateQueries({ queryKey: ["invoice-detail", invoiceId] });
       queryClient.invalidateQueries({ queryKey: ["case-invoices"] });
       onVoided?.();
@@ -182,10 +203,10 @@ export function InvoiceDetailContent({
   const balanceDue = invoice ? Math.max(0, invoice.total - invoice.amount_paid) : 0;
 
   if (invoiceQuery.isLoading) {
-    return <p className="py-10 text-center text-sm text-muted-foreground">Loading invoice…</p>;
+    return <p className="py-10 text-center text-sm text-muted-foreground">{t("billing.detail.loading")}</p>;
   }
   if (invoiceQuery.error || !invoice) {
-    return <p className="py-10 text-center text-sm text-destructive">Could not load invoice.</p>;
+    return <p className="py-10 text-center text-sm text-destructive">{t("billing.detail.loadError")}</p>;
   }
 
   return (
@@ -194,9 +215,9 @@ export function InvoiceDetailContent({
         <div>
           <p className="font-mono text-xs text-muted-foreground">{invoice.invoice_number}</p>
           <h2 className="mt-1 text-lg font-semibold tracking-tight text-foreground">
-            {invoice.case_title ?? "Matter"}
+            {invoice.case_title ?? t("billing.detail.matter")}
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">{invoice.client_name ?? "No client"}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{invoice.client_name ?? t("billing.detail.noClient")}</p>
         </div>
         <span
           className={cn(
@@ -204,27 +225,27 @@ export function InvoiceDetailContent({
             STATUS_TONE[invoice.status],
           )}
         >
-          {STATUS_LABELS[invoice.status] ?? invoice.status}
+          {STATUS_LABELS[invoice.status] ? t(STATUS_LABELS[invoice.status]) : invoice.status}
         </span>
       </div>
 
       <Card className="grid grid-cols-2 gap-4 p-4 sm:grid-cols-4">
         <div>
-          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Issued</p>
-          <p className="mt-1 text-sm font-medium text-foreground">{invoice.issue_date ?? "—"}</p>
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{t("billing.detail.issued")}</p>
+          <p className="mt-1 text-sm font-medium text-foreground">{formatDate(invoice.issue_date, tag)}</p>
         </div>
         <div>
-          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Due</p>
-          <p className="mt-1 text-sm font-medium text-foreground">{invoice.due_date ?? "—"}</p>
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{t("billing.detail.due")}</p>
+          <p className="mt-1 text-sm font-medium text-foreground">{formatDate(invoice.due_date, tag)}</p>
         </div>
         <div>
-          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Total</p>
-          <p className="mt-1 text-sm font-medium text-foreground">{money(invoice.total)}</p>
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{t("billing.detail.total")}</p>
+          <p className="mt-1 text-sm font-medium text-foreground">{money(invoice.total, tag)}</p>
         </div>
         <div>
-          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Balance due</p>
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{t("billing.detail.balanceDue")}</p>
           <p className={cn("mt-1 text-sm font-medium", balanceDue > 0 ? "text-priority-high" : "text-foreground")}>
-            {money(balanceDue)}
+            {money(balanceDue, tag)}
           </p>
         </div>
       </Card>
@@ -234,10 +255,10 @@ export function InvoiceDetailContent({
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-white/[0.06] text-[10px] uppercase tracking-wider text-muted-foreground">
-                <th className="px-4 py-2.5 font-medium">Description</th>
-                <th className="px-4 py-2.5 text-right font-medium">Qty</th>
-                <th className="px-4 py-2.5 text-right font-medium">Rate</th>
-                <th className="px-4 py-2.5 text-right font-medium">Amount</th>
+                <th className="px-4 py-2.5 font-medium">{t("billing.detail.description")}</th>
+                <th className="px-4 py-2.5 text-end font-medium">{t("billing.detail.quantity")}</th>
+                <th className="px-4 py-2.5 text-end font-medium">{t("billing.detail.rate")}</th>
+                <th className="px-4 py-2.5 text-end font-medium">{t("billing.detail.amount")}</th>
                 {isDraft ? <th className="px-4 py-2.5" /> : null}
               </tr>
             </thead>
@@ -281,6 +302,7 @@ export function InvoiceDetailContent({
                         type="button"
                         onClick={() => removeLine(li.id)}
                         className="text-muted-foreground hover:text-priority-high"
+                        aria-label={t("billing.detail.removeLine")}
                       >
                         <Trash2 className="size-3.5" />
                       </button>
@@ -291,9 +313,9 @@ export function InvoiceDetailContent({
                     <td className="px-4 py-2.5 text-foreground/90">{li.description}</td>
                     <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">{li.quantity ?? "—"}</td>
                     <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">
-                      {li.rate != null ? money(li.rate) : "—"}
+                      {li.rate != null ? money(li.rate, tag) : "—"}
                     </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-foreground">{money(li.amount)}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums text-foreground">{money(li.amount, tag)}</td>
                   </tr>
                 ),
               )}
@@ -301,10 +323,10 @@ export function InvoiceDetailContent({
             <tfoot>
               <tr>
                 <td colSpan={isDraft ? 3 : 3} className="px-4 py-2.5 text-right text-sm font-medium text-muted-foreground">
-                  Total
+                  {t("billing.detail.total")}
                 </td>
                 <td className="px-4 py-2.5 text-right text-sm font-semibold text-foreground">
-                  {money(isDraft ? total : invoice.total)}
+                  {money(isDraft ? total : invoice.total, tag)}
                 </td>
                 {isDraft ? <td /> : null}
               </tr>
@@ -315,7 +337,7 @@ export function InvoiceDetailContent({
           <div className="border-t border-white/[0.06] p-3">
             <Button type="button" variant="ghost" size="sm" className="gap-1.5" onClick={addLine}>
               <Plus className="size-3.5" />
-              Add line
+              {t("billing.detail.addLine")}
             </Button>
           </div>
         ) : null}
@@ -326,7 +348,7 @@ export function InvoiceDetailContent({
           <Textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Notes on this invoice (optional)"
+            placeholder={t("billing.detail.notesPlaceholder")}
             rows={2}
           />
           <div className="flex flex-wrap gap-2">
@@ -337,7 +359,7 @@ export function InvoiceDetailContent({
               onClick={() => saveMutation.mutate()}
               disabled={saveMutation.isPending}
             >
-              {saveMutation.isPending ? "Saving…" : "Save draft"}
+              {saveMutation.isPending ? t("billing.payment.saving") : t("billing.detail.saveDraft")}
             </Button>
             <Button
               type="button"
@@ -346,17 +368,17 @@ export function InvoiceDetailContent({
               disabled={sendMutation.isPending || lineItems.length === 0}
             >
               <Send className="size-3.5" />
-              {sendMutation.isPending ? "Sending…" : "Send invoice"}
+              {sendMutation.isPending ? t("billing.detail.sending") : t("billing.detail.send")}
             </Button>
           </div>
         </div>
       ) : (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-foreground">Payments</h3>
+            <h3 className="text-sm font-semibold text-foreground">{t("billing.detail.payments")}</h3>
             {isAdmin && invoice.status !== "void" ? (
               <Button type="button" size="sm" onClick={() => setPaymentOpen(true)}>
-                Record payment
+                {t("billing.detail.recordPayment")}
               </Button>
             ) : null}
           </div>
@@ -368,14 +390,14 @@ export function InvoiceDetailContent({
                   className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-sm"
                 >
                   <span className="text-foreground/90">
-                    {money(p.amount)} · {p.method.replace(/_/g, " ")}
+                    {money(p.amount, tag)} · {PAYMENT_METHOD_KEYS[p.method] ? t(PAYMENT_METHOD_KEYS[p.method]) : p.method.replace(/_/g, " ")}
                   </span>
                   <span className="text-xs text-muted-foreground">{p.paid_at}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted-foreground">No payments recorded yet.</p>
+            <p className="text-sm text-muted-foreground">{t("billing.detail.noPayments")}</p>
           )}
 
           {isAdmin && ["sent", "partially_paid", "overdue"].includes(invoice.status) ? (
@@ -385,14 +407,14 @@ export function InvoiceDetailContent({
               size="sm"
               className="gap-1.5 text-priority-high hover:bg-priority-high/10 hover:text-priority-high"
               onClick={() => {
-                if (confirm("Void this invoice? Its time entries and expenses will return to unbilled.")) {
+                if (confirm(t("billing.detail.voidConfirm"))) {
                   voidMutation.mutate();
                 }
               }}
               disabled={voidMutation.isPending}
             >
               <Undo2 className="size-3.5" />
-              Void invoice
+              {t("billing.detail.voidInvoice")}
             </Button>
           ) : null}
 

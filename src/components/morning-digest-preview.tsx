@@ -17,16 +17,18 @@ import { Pill } from "@/components/ui/pill";
 import { Tag } from "@/components/ui/tag";
 import { SettingsSection } from "@/components/settings-section";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag, type TranslationKey } from "@/i18n";
 
-function fmtTime(iso: string) {
-  return new Date(iso).toLocaleTimeString(undefined, {
+function fmtTime(iso: string, locale: string) {
+  return new Date(iso).toLocaleTimeString(locale, {
     hour: "numeric",
     minute: "2-digit",
   });
 }
 
-function fmtDate(d: string) {
-  return new Date(`${d}T00:00:00`).toLocaleDateString(undefined, {
+function fmtDate(d: string, locale: string) {
+  return new Date(`${d}T00:00:00`).toLocaleDateString(locale, {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -45,7 +47,17 @@ const priorityColor: Record<string, "high" | "medium" | "low"> = {
   low: "low",
 };
 
+const EVENT_TYPE_KEYS: Record<string, TranslationKey> = {
+  meeting: "settings.event.meeting",
+  hearing: "settings.event.hearing",
+  deadline: "settings.event.deadline",
+  call: "settings.event.call",
+  internal: "settings.event.internal",
+};
+
 export function MorningDigestPreview() {
+  const { t, locale } = useLocale();
+  const tag = localeTag[locale];
   const { role } = useAuth();
   const fetchDigest = useServerFn(getMorningDigest);
   const [date] = useState<string>(() => new Date().toISOString().slice(0, 10));
@@ -59,12 +71,12 @@ export function MorningDigestPreview() {
   if (role !== "super_admin") {
     return (
       <SettingsSection
-        eyebrow="Delivery"
-        title="Morning digest"
-        description="Daily operations briefing for the Super Admin."
+        eyebrow={t("settings.delivery")}
+        title={t("settings.morningDigest")}
+        description={t("settings.digestForAdmin")}
       >
         <div className="px-5 py-10 text-center text-sm text-muted-foreground">
-          The morning digest is available to the Super Admin only.
+          {t("settings.superAdminDigestOnly")}
         </div>
       </SettingsSection>
     );
@@ -72,9 +84,9 @@ export function MorningDigestPreview() {
 
   return (
     <SettingsSection
-      eyebrow="Delivery"
-      title="Morning digest"
-      description={`Daily summary delivered at ${data?.morning_digest_time ?? "—"}. Preview of what goes out.`}
+      eyebrow={t("settings.delivery")}
+      title={t("settings.morningDigest")}
+      description={t("settings.digestPreviewDescription", { time: data?.morning_digest_time ?? "—" })}
       action={
         <Button
           variant="ghost"
@@ -86,13 +98,13 @@ export function MorningDigestPreview() {
           <RefreshCw
             className={cn("h-4 w-4", isFetching && "animate-spin")}
           />
-          Refresh
+          {t("settings.refresh")}
         </Button>
       }
       bare
     >
       {isLoading && (
-        <p className="text-sm text-muted-foreground">Assembling digest…</p>
+        <p className="text-sm text-muted-foreground">{t("settings.assemblingDigest")}</p>
       )}
       {isError && (
         <Card className="border-priority-high/25 bg-[rgba(18,18,20,0.72)] p-5">
@@ -110,21 +122,21 @@ export function MorningDigestPreview() {
           />
           <div className="border-b border-white/[0.06] bg-white/[0.03] p-5">
             <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-              Good morning
+              {t("settings.goodMorning")}
               {data.recipient_name ? `, ${data.recipient_name}` : ""}
             </p>
             <p className="mt-1.5 text-base font-semibold tracking-tight text-foreground">
-              {fmtDate(data.digest_date)}
+              {fmtDate(data.digest_date, tag)}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <span className="rounded-md bg-white/[0.08] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/85">
-                {data.totals.schedule} events
+                {t("settings.digest.events", { count: data.totals.schedule })}
               </span>
               <span className="rounded-md bg-white/[0.08] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/85">
-                {data.totals.pending_approvals} approvals
+                {t("settings.digest.approvals", { count: data.totals.pending_approvals })}
               </span>
               <span className="rounded-md bg-white/[0.08] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/85">
-                {data.totals.overdue_tasks} overdue
+                {t("settings.digest.overdue", { count: data.totals.overdue_tasks })}
               </span>
             </div>
           </div>
@@ -133,11 +145,11 @@ export function MorningDigestPreview() {
             <section>
               <div className="mb-3 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
                 <CalendarClock className="h-3.5 w-3.5" />
-                Today&apos;s schedule
+                {t("settings.digest.schedule")}
               </div>
               {data.schedule.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No events scheduled.
+                  {t("settings.digest.noEvents")}
                 </p>
               ) : (
                 <ul className="space-y-2">
@@ -147,8 +159,8 @@ export function MorningDigestPreview() {
                       className="flex items-start gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3"
                     >
                       <div className="w-20 shrink-0 text-xs font-medium tabular-nums text-muted-foreground">
-                        {fmtTime(e.starts_at)}
-                        {e.ends_at ? `–${fmtTime(e.ends_at)}` : ""}
+                        {fmtTime(e.starts_at, tag)}
+                        {e.ends_at ? `–${fmtTime(e.ends_at, tag)}` : ""}
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
@@ -161,7 +173,9 @@ export function MorningDigestPreview() {
                         </div>
                         <p className="text-xs text-muted-foreground">
                           {[
-                            e.event_type,
+                            EVENT_TYPE_KEYS[e.event_type]
+                              ? t(EVENT_TYPE_KEYS[e.event_type])
+                              : e.event_type,
                             e.location,
                             caseLabel(e.case_ref, e.case_title),
                           ]
@@ -178,11 +192,11 @@ export function MorningDigestPreview() {
             <section>
               <div className="mb-3 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
                 <FileCheck2 className="h-3.5 w-3.5" />
-                Pending approvals
+                {t("settings.digest.pendingApprovals")}
               </div>
               {data.pending_approvals.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  Nothing awaiting approval.
+                  {t("settings.digest.noApprovals")}
                 </p>
               ) : (
                 <ul className="space-y-2">
@@ -193,13 +207,13 @@ export function MorningDigestPreview() {
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-foreground">
-                          {a.document_title ?? "Approval request"}
+                          {a.document_title ?? t("settings.digest.approvalRequest")}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {[
                             caseLabel(a.case_ref, a.case_title),
                             a.submitted_by_name
-                              ? `by ${a.submitted_by_name}`
+                              ? t("settings.digest.submittedBy", { name: a.submitted_by_name })
                               : null,
                           ]
                             .filter(Boolean)
@@ -207,7 +221,7 @@ export function MorningDigestPreview() {
                         </p>
                       </div>
                       <span className="shrink-0 text-xs text-muted-foreground">
-                        {fmtDate(a.submitted_at.slice(0, 10))
+                        {fmtDate(a.submitted_at.slice(0, 10), tag)
                           .split(",")[0]
                           .trim()}
                       </span>
@@ -220,41 +234,41 @@ export function MorningDigestPreview() {
             <section>
               <div className="mb-3 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
                 <AlertTriangle className="h-3.5 w-3.5" />
-                Overdue tasks
+                {t("settings.digest.overdueTasks")}
               </div>
               {data.overdue_tasks.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No overdue tasks.
+                  {t("settings.digest.noOverdueTasks")}
                 </p>
               ) : (
                 <ul className="space-y-2">
-                  {data.overdue_tasks.map((t) => (
+                  {data.overdue_tasks.map((task) => (
                     <li
-                      key={t.id}
+                      key={task.id}
                       className="flex items-start justify-between gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <p className="truncate text-sm font-medium text-foreground">
-                            {t.title}
+                            {task.title}
                           </p>
-                          {t.priority && (
-                            <Tag color={priorityColor[t.priority] ?? "low"}>
-                              {t.priority}
+                          {task.priority && (
+                            <Tag color={priorityColor[task.priority] ?? "low"}>
+                              {t((`tasks.priority.${task.priority}`) as TranslationKey)}
                             </Tag>
                           )}
                         </div>
                         <p className="text-xs text-muted-foreground">
                           {[
-                            caseLabel(t.case_ref, t.case_title),
-                            t.assignee_name,
+                            caseLabel(task.case_ref, task.case_title),
+                            task.assignee_name,
                           ]
                             .filter(Boolean)
                             .join(" · ") || "—"}
                         </p>
                       </div>
                       <Pill className="shrink-0 bg-priority-high/15 text-priority-high">
-                        {t.days_overdue}d late
+                        {t("settings.digest.daysLate", { count: task.days_overdue })}
                       </Pill>
                     </li>
                   ))}

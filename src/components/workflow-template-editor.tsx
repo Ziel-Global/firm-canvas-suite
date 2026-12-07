@@ -16,6 +16,8 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useLocale } from "@/contexts/locale-context";
+import type { TranslationKey } from "@/i18n";
 import {
   Select,
   SelectContent,
@@ -25,11 +27,11 @@ import {
 } from "@/components/ui/select";
 
 const ROLE_OPTIONS: { value: AppRole; label: string }[] = [
-  { value: "super_admin", label: "Super Admin" },
-  { value: "admin", label: "Admin" },
-  { value: "senior_lawyer", label: "Senior Lawyer" },
-  { value: "junior_lawyer", label: "Junior Lawyer" },
-  { value: "support", label: "Support" },
+  { value: "super_admin", label: "role.super_admin" },
+  { value: "admin", label: "role.admin" },
+  { value: "senior_lawyer", label: "role.senior_lawyer" },
+  { value: "junior_lawyer", label: "role.junior_lawyer" },
+  { value: "support", label: "role.support" },
 ];
 
 interface StageRow extends StageInput {
@@ -46,6 +48,7 @@ export function WorkflowTemplateEditor({
   templateId: string;
   onClose: () => void;
 }) {
+  const { t } = useLocale();
   const qc = useQueryClient();
   const fetchTemplate = useServerFn(getWorkflowTemplate);
   const saveStages = useServerFn(saveTemplateStages);
@@ -98,7 +101,7 @@ export function WorkflowTemplateEditor({
       });
     },
     onSuccess: () => {
-      toast.success("Template saved");
+      toast.success(t("settings.toast.templateSaved"));
       qc.invalidateQueries({ queryKey: ["workflow-templates"] });
       qc.invalidateQueries({ queryKey: ["workflow-template", templateId] });
       onClose();
@@ -136,13 +139,13 @@ export function WorkflowTemplateEditor({
     });
 
   if (isLoading) {
-    return <Card className="p-6 text-sm text-muted-foreground">Loading…</Card>;
+    return <Card className="p-6 text-sm text-muted-foreground">{t("settings.loading")}</Card>;
   }
 
   return (
     <Card className="space-y-6 p-6">
       <div className="flex items-start justify-between gap-4">
-        <h3 className="text-lg font-semibold text-foreground">Edit template</h3>
+        <h3 className="text-lg font-semibold text-foreground">{t("settings.editTemplate")}</h3>
         <Button variant="ghost" size="sm" onClick={onClose}>
           <X className="size-4" />
         </Button>
@@ -150,19 +153,19 @@ export function WorkflowTemplateEditor({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label>Template name</Label>
+          <Label>{t("settings.templateName")}</Label>
           <Input value={name} onChange={(e) => setName(e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label>Matter type</Label>
+          <Label>{t("settings.matterType")}</Label>
           <Input
             value={caseType}
             onChange={(e) => setCaseType(e.target.value)}
-            placeholder="e.g. Litigation"
+            placeholder={t("settings.matterTypePlaceholder")}
           />
         </div>
         <div className="space-y-1.5 sm:col-span-2">
-          <Label>Description</Label>
+          <Label>{t("settings.description")}</Label>
           <Textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -176,23 +179,23 @@ export function WorkflowTemplateEditor({
             onChange={(e) => setIsActive(e.target.checked)}
             className="size-4 rounded"
           />
-          Active
+          {t("settings.active")}
         </label>
       </div>
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h4 className="text-sm font-semibold text-foreground">
-            Stages ({stages.length})
+            {t("settings.stagesCount", { count: stages.length })}
           </h4>
           <Button variant="ghost" size="sm" onClick={addStage}>
-            <Plus className="mr-1 size-4" /> Add stage
+            <Plus className="me-1 size-4" /> {t("settings.addStage")}
           </Button>
         </div>
 
         {stages.length === 0 && (
           <p className="text-sm text-muted-foreground">
-            No stages yet. Add the first stage to define this workflow.
+            {t("settings.noStages")}
           </p>
         )}
 
@@ -231,7 +234,7 @@ export function WorkflowTemplateEditor({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Stage name</Label>
+          <Label>{t("settings.stageName")}</Label>
                 <Input
                   value={stage.name}
                   onChange={(e) =>
@@ -240,7 +243,7 @@ export function WorkflowTemplateEditor({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Responsible role</Label>
+                <Label>{t("settings.responsibleRole")}</Label>
                 <Select
                   value={stage.responsible_role}
                   onValueChange={(v) =>
@@ -255,14 +258,14 @@ export function WorkflowTemplateEditor({
                   <SelectContent>
                     {ROLE_OPTIONS.map((r) => (
                       <SelectItem key={r.value} value={r.value}>
-                        {r.label}
+                        {t(r.label as TranslationKey)}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label>Deadline (days)</Label>
+                <Label>{t("settings.deadlineDays")}</Label>
                 <Input
                   type="number"
                   min={0}
@@ -278,7 +281,7 @@ export function WorkflowTemplateEditor({
                 />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
-                <Label>Required output</Label>
+                <Label>{t("settings.requiredOutput")}</Label>
                 <Textarea
                   value={stage.expected_output}
                   onChange={(e) =>
@@ -287,7 +290,7 @@ export function WorkflowTemplateEditor({
                     })
                   }
                   rows={2}
-                  placeholder="What must be produced to complete this stage?"
+                  placeholder={t("settings.requiredOutputPlaceholder")}
                 />
               </div>
             </div>
@@ -297,14 +300,14 @@ export function WorkflowTemplateEditor({
 
       <div className="flex justify-end gap-2">
         <Button variant="ghost" onClick={onClose}>
-          Cancel
+          {t("settings.cancel")}
         </Button>
         <Button
           onClick={() => saveMutation.mutate()}
           disabled={saveMutation.isPending || !name.trim()}
         >
-          <Save className="mr-1 size-4" />
-          {saveMutation.isPending ? "Saving…" : "Save template"}
+          <Save className="me-1 size-4" />
+          {saveMutation.isPending ? t("settings.saving") : t("settings.saveTemplate")}
         </Button>
       </div>
     </Card>

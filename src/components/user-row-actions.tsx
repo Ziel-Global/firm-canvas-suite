@@ -47,16 +47,16 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  STAFF_ROLE_LABELS,
   STAFF_ROLES,
   type StaffRole,
 } from "@/lib/roles";
+import type { TranslationKey } from "@/i18n";
 
 const ROLE_OPTIONS = [...STAFF_ROLES];
 
 type Confirm = "deactivate" | "reactivate" | "reset" | null;
 
-export function UserRowActions({ user }: { user: ProfileRow }) {
+export function UserRowActions({ user, t }: { user: ProfileRow; t: (key: TranslationKey, params?: Record<string, string | number>) => string }) {
   const queryClient = useQueryClient();
   const [editOpen, setEditOpen] = useState(false);
   const [confirm, setConfirm] = useState<Confirm>(null);
@@ -78,55 +78,55 @@ export function UserRowActions({ user }: { user: ProfileRow }) {
         data: { userId: user.id, fullName, role: roleValue, phone },
       }),
     onSuccess: () => {
-      toast.success("User updated");
+      toast.success(t("users.toast.updated"));
       invalidate();
       setEditOpen(false);
     },
     onError: (e: unknown) =>
-      toast.error("Could not update user", {
-        description: e instanceof Error ? e.message : "Unexpected error",
+      toast.error(t("users.toast.updateError"), {
+        description: e instanceof Error ? e.message : t("users.toast.unexpected"),
       }),
   });
 
   const deactivateMutation = useMutation({
     mutationFn: () => deactivate({ data: { userId: user.id } }),
     onSuccess: () => {
-      toast.success("User deactivated", {
-        description: "Their sessions were ended and access revoked.",
+      toast.success(t("users.toast.deactivated"), {
+        description: t("users.toast.accessRevoked"),
       });
       invalidate();
       setConfirm(null);
     },
     onError: (e: unknown) =>
-      toast.error("Could not deactivate", {
-        description: e instanceof Error ? e.message : "Unexpected error",
+      toast.error(t("users.toast.deactivateError"), {
+        description: e instanceof Error ? e.message : t("users.toast.unexpected"),
       }),
   });
 
   const reactivateMutation = useMutation({
     mutationFn: () => reactivate({ data: { userId: user.id } }),
     onSuccess: () => {
-      toast.success("User reactivated");
+      toast.success(t("users.toast.reactivated"));
       invalidate();
       setConfirm(null);
     },
     onError: (e: unknown) =>
-      toast.error("Could not reactivate", {
-        description: e instanceof Error ? e.message : "Unexpected error",
+      toast.error(t("users.toast.reactivateError"), {
+        description: e instanceof Error ? e.message : t("users.toast.unexpected"),
       }),
   });
 
   const resetMutation = useMutation({
     mutationFn: () => reset({ data: { userId: user.id } }),
     onSuccess: (res) => {
-      toast.success("Password reset", {
-        description: `A new temporary password was emailed to ${res.email}.`,
+      toast.success(t("users.toast.passwordReset"), {
+        description: t("users.toast.passwordSent", { email: res.email }),
       });
       setConfirm(null);
     },
     onError: (e: unknown) =>
-      toast.error("Could not reset password", {
-        description: e instanceof Error ? e.message : "Unexpected error",
+      toast.error(t("users.toast.resetError"), {
+        description: e instanceof Error ? e.message : t("users.toast.unexpected"),
       }),
   });
 
@@ -134,16 +134,16 @@ export function UserRowActions({ user }: { user: ProfileRow }) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="Row actions">
+          <Button variant="ghost" size="icon" aria-label={t("users.rowActions")}>
             <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => setEditOpen(true)}>
-            Edit role & details
+            {t("users.editDetails")}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setConfirm("reset")}>
-            Reset password
+            {t("users.resetPassword")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           {user.is_active ? (
@@ -151,11 +151,11 @@ export function UserRowActions({ user }: { user: ProfileRow }) {
               className="text-destructive focus:text-destructive"
               onSelect={() => setConfirm("deactivate")}
             >
-              Deactivate
+              {t("users.deactivate")}
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem onSelect={() => setConfirm("reactivate")}>
-              Reactivate
+              {t("users.reactivate")}
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>
@@ -165,12 +165,12 @@ export function UserRowActions({ user }: { user: ProfileRow }) {
       <Sheet open={editOpen} onOpenChange={setEditOpen}>
         <SheetContent>
           <SheetHeader>
-            <SheetTitle>Edit user</SheetTitle>
-            <SheetDescription>Update this user's role and details.</SheetDescription>
+            <SheetTitle>{t("users.editTitle")}</SheetTitle>
+            <SheetDescription>{t("users.editDescription")}</SheetDescription>
           </SheetHeader>
           <div className="grid gap-4 px-4 py-2">
             <div className="grid gap-2">
-              <Label htmlFor="edit-name">Full name</Label>
+              <Label htmlFor="edit-name">{t("users.fullName")}</Label>
               <Input
                 id="edit-name"
                 value={fullName}
@@ -178,7 +178,7 @@ export function UserRowActions({ user }: { user: ProfileRow }) {
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="edit-role">Role</Label>
+              <Label htmlFor="edit-role">{t("users.role")}</Label>
               <Select
                 value={roleValue}
                 onValueChange={(v) => setRoleValue(v as StaffRole)}
@@ -189,14 +189,14 @@ export function UserRowActions({ user }: { user: ProfileRow }) {
                 <SelectContent>
                   {ROLE_OPTIONS.map((r) => (
                     <SelectItem key={r} value={r}>
-                      {STAFF_ROLE_LABELS[r]}
+                      {t((`role.${r}`) as TranslationKey)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="edit-phone">Phone</Label>
+              <Label htmlFor="edit-phone">{t("users.phone")}</Label>
               <Input
                 id="edit-phone"
                 value={phone}
@@ -209,7 +209,7 @@ export function UserRowActions({ user }: { user: ProfileRow }) {
               onClick={() => editMutation.mutate()}
               disabled={editMutation.isPending || fullName.trim() === ""}
             >
-              {editMutation.isPending ? "Saving…" : "Save changes"}
+              {editMutation.isPending ? t("users.saving") : t("users.saveChanges")}
             </Button>
           </SheetFooter>
         </SheetContent>
@@ -224,21 +224,20 @@ export function UserRowActions({ user }: { user: ProfileRow }) {
           {confirm === "deactivate" && (
             <>
               <AlertDialogHeader>
-                <AlertDialogTitle>Deactivate this user?</AlertDialogTitle>
+                  <AlertDialogTitle>{t("users.confirm.deactivateTitle")}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  {user.full_name ?? "This user"} will be signed out immediately and lose
-                  all access until reactivated.
+                  {t("users.confirm.deactivateDescription", { name: user.full_name ?? t("users.thisUser") })}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel>{t("users.cancel")}</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={(e) => {
                     e.preventDefault();
                     deactivateMutation.mutate();
                   }}
                 >
-                  Deactivate
+                  {t("users.deactivate")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </>
@@ -246,20 +245,20 @@ export function UserRowActions({ user }: { user: ProfileRow }) {
           {confirm === "reactivate" && (
             <>
               <AlertDialogHeader>
-                <AlertDialogTitle>Reactivate this user?</AlertDialogTitle>
+                  <AlertDialogTitle>{t("users.confirm.reactivateTitle")}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  {user.full_name ?? "This user"} will regain access according to their role.
+                  {t("users.confirm.reactivateDescription", { name: user.full_name ?? t("users.thisUser") })}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel>{t("users.cancel")}</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={(e) => {
                     e.preventDefault();
                     reactivateMutation.mutate();
                   }}
                 >
-                  Reactivate
+                  {t("users.reactivate")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </>
@@ -267,21 +266,20 @@ export function UserRowActions({ user }: { user: ProfileRow }) {
           {confirm === "reset" && (
             <>
               <AlertDialogHeader>
-                <AlertDialogTitle>Reset password?</AlertDialogTitle>
+                  <AlertDialogTitle>{t("users.confirm.resetTitle")}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  A new temporary password will be generated and emailed to{" "}
-                  {user.full_name ?? "this user"}.
+                  {t("users.confirm.resetDescription", { name: user.full_name ?? t("users.thisUser") })}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel>{t("users.cancel")}</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={(e) => {
                     e.preventDefault();
                     resetMutation.mutate();
                   }}
                 >
-                  Reset password
+                  {t("users.resetPassword")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </>

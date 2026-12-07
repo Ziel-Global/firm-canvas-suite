@@ -25,10 +25,10 @@ import {
 } from "@/components/ui/select";
 import {
   CREATE_USER_ROLES,
-  STAFF_ROLE_LABELS,
   type CreateUserRole,
 } from "@/lib/roles";
 import { cn } from "@/lib/utils";
+import type { TranslationKey } from "@/i18n";
 
 const FIELD =
   "border-border bg-surface shadow-none focus-visible:ring-1 focus-visible:ring-white/15";
@@ -38,6 +38,7 @@ const ROLE_OPTIONS = [...CREATE_USER_ROLES];
 interface NewUserSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string;
 }
 
 const EMPTY: CreateUserInput = {
@@ -49,7 +50,7 @@ const EMPTY: CreateUserInput = {
   requireTwoFactor: false,
 };
 
-export function NewUserSheet({ open, onOpenChange }: NewUserSheetProps) {
+export function NewUserSheet({ open, onOpenChange, t }: NewUserSheetProps) {
   const [form, setForm] = useState<CreateUserInput>(EMPTY);
   const submit = useServerFn(createUser);
   const queryClient = useQueryClient();
@@ -57,16 +58,16 @@ export function NewUserSheet({ open, onOpenChange }: NewUserSheetProps) {
   const mutation = useMutation({
     mutationFn: (input: CreateUserInput) => submit({ data: input }),
     onSuccess: (res) => {
-      toast.success(`User created — ${res.email}`, {
-        description: "An email notification has been queued.",
+      toast.success(t("users.toast.created", { email: res.email }), {
+        description: t("users.toast.emailQueued"),
       });
       queryClient.invalidateQueries({ queryKey: ["profiles"] });
       setForm(EMPTY);
       onOpenChange(false);
     },
     onError: (err: unknown) => {
-      toast.error("Could not create user", {
-        description: err instanceof Error ? err.message : "Unexpected error",
+      toast.error(t("users.toast.createError"), {
+        description: err instanceof Error ? err.message : t("users.toast.unexpected"),
       });
     },
   });
@@ -74,11 +75,11 @@ export function NewUserSheet({ open, onOpenChange }: NewUserSheetProps) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.fullName.trim() || !form.email.trim() || !form.password.trim()) {
-      toast.error("Full name, email, and password are required.");
+      toast.error(t("users.toast.required"));
       return;
     }
     if (form.password.length < 6) {
-      toast.error("Password must be at least 6 characters.");
+      toast.error(t("users.toast.passwordLength"));
       return;
     }
     mutation.mutate(form);
@@ -88,15 +89,15 @@ export function NewUserSheet({ open, onOpenChange }: NewUserSheetProps) {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full sm:max-w-md">
         <SheetHeader>
-          <SheetTitle>New user</SheetTitle>
+          <SheetTitle>{t("users.new")}</SheetTitle>
           <SheetDescription>
-            Create an account and assign a password manually.
+            {t("users.createDescription")}
           </SheetDescription>
         </SheetHeader>
 
         <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-5">
           <div className="grid gap-2">
-            <Label htmlFor="full-name">Full name</Label>
+            <Label htmlFor="full-name">{t("users.fullName")}</Label>
             <Input
               id="full-name"
               value={form.fullName}
@@ -108,7 +109,7 @@ export function NewUserSheet({ open, onOpenChange }: NewUserSheetProps) {
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t("users.email")}</Label>
             <Input
               id="email"
               type="email"
@@ -121,7 +122,7 @@ export function NewUserSheet({ open, onOpenChange }: NewUserSheetProps) {
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{t("users.password")}</Label>
             <Input
               id="password"
               type="password"
@@ -134,7 +135,7 @@ export function NewUserSheet({ open, onOpenChange }: NewUserSheetProps) {
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="role">Role</Label>
+            <Label htmlFor="role">{t("users.role")}</Label>
             <Select
               value={form.role}
               onValueChange={(v) =>
@@ -142,12 +143,12 @@ export function NewUserSheet({ open, onOpenChange }: NewUserSheetProps) {
               }
             >
               <SelectTrigger id="role" className={cn(FIELD, "w-full")}>
-                <SelectValue placeholder="Select a role" />
+                <SelectValue placeholder={t("users.selectRole")} />
               </SelectTrigger>
               <SelectContent>
                 {ROLE_OPTIONS.map((r) => (
                   <SelectItem key={r} value={r}>
-                    {STAFF_ROLE_LABELS[r]}
+                      {t((`role.${r}`) as TranslationKey)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -155,7 +156,7 @@ export function NewUserSheet({ open, onOpenChange }: NewUserSheetProps) {
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="phone">Phone</Label>
+            <Label htmlFor="phone">{t("users.phone")}</Label>
             <Input
               id="phone"
               value={form.phone}
@@ -168,9 +169,9 @@ export function NewUserSheet({ open, onOpenChange }: NewUserSheetProps) {
 
           <div className="flex items-center justify-between rounded-control border border-white/[0.12] bg-white/[0.03] px-4 py-3">
             <div>
-              <Label htmlFor="require-2fa">Require 2FA</Label>
+            <Label htmlFor="require-2fa">{t("users.require2fa")}</Label>
               <p className="text-xs text-muted-foreground">
-                User must set up two-factor authentication.
+                {t("users.require2faHelp")}
               </p>
             </div>
             <Switch
@@ -188,10 +189,10 @@ export function NewUserSheet({ open, onOpenChange }: NewUserSheetProps) {
               disabled={mutation.isPending}
               className="border-white/[0.12] bg-white/[0.06] text-foreground hover:bg-white/[0.1] hover:text-foreground"
             >
-              Cancel
+              {t("users.cancel")}
             </Button>
             <Button type="submit" disabled={mutation.isPending}>
-              {mutation.isPending ? "Creating…" : "Create user"}
+              {mutation.isPending ? t("users.creating") : t("users.create")}
             </Button>
           </SheetFooter>
         </form>

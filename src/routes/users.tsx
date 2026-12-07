@@ -27,12 +27,13 @@ import {
 } from "@/components/ui/select";
 import { UserRowActions } from "@/components/user-row-actions";
 import {
-  STAFF_ROLE_LABELS,
   STAFF_ROLES,
   type StaffRole,
 } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag, type TranslationKey } from "@/i18n";
 
 export const Route = createFileRoute("/users")({
   head: () => ({
@@ -49,8 +50,8 @@ export const Route = createFileRoute("/users")({
 
 const ROLE_OPTIONS = [...STAFF_ROLES];
 
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString(undefined, {
+function formatDate(value: string, locale: string) {
+  return new Date(value).toLocaleDateString(locale, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -80,6 +81,8 @@ function roleTone(role: string) {
 }
 
 function UsersPage() {
+  const { t, locale } = useLocale();
+  const tag = localeTag[locale];
   const { role } = useAuth();
   const fetchProfiles = useServerFn(listProfiles);
   const [search, setSearch] = useState("");
@@ -115,11 +118,9 @@ function UsersPage() {
   if (!isSuperAdmin) {
     return (
       <main className="dashboard-shell px-3 py-4 sm:px-5 sm:py-6 md:px-7 lg:px-8 xl:px-10">
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-          Users
-        </h2>
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">{t("nav.users")}</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          You do not have permission to view this page.
+          {t("users.permission")}
         </p>
       </main>
     );
@@ -133,15 +134,14 @@ function UsersPage() {
             <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1">
               <Shield className="size-3 text-muted-foreground" />
               <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                Firm · Access control
+                {t("users.eyebrow")}
               </span>
             </div>
             <h1 className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-[2rem]">
-              Users
+              {t("nav.users")}
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Manage firm staff with access to this app — roles, status, and
-              credentials. Clients use a separate portal and are not users here.
+              {t("users.subtitle")}
             </p>
           </div>
 
@@ -152,12 +152,12 @@ function UsersPage() {
               </div>
               <div>
                 <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                  Directory
+                  {t("users.directory")}
                 </p>
                 <p className="mt-0.5 text-sm font-medium tabular-nums text-foreground">
                   {isLoading
-                    ? "Loading…"
-                    : `${filtered.length} shown · ${activeCount} active`}
+                    ? t("users.loading")
+                    : t("users.shownActive", { shown: filtered.length, active: activeCount })}
                 </p>
               </div>
             </div>
@@ -167,12 +167,12 @@ function UsersPage() {
               className="h-11 gap-1.5 border-0 bg-gradient-to-b from-[#F8F8F8] to-[#CFCFCF] px-4 text-[#1a1c20] shadow-[0_8px_20px_rgba(0,0,0,0.22)] hover:from-white hover:to-[#d8d8d8]"
             >
               <Plus className="size-4" />
-              New user
+              {t("users.new")}
             </Button>
           </div>
         </div>
 
-        <NewUserSheet open={sheetOpen} onOpenChange={setSheetOpen} />
+        <NewUserSheet open={sheetOpen} onOpenChange={setSheetOpen} t={t} />
 
         <Card className="relative overflow-hidden border-white/[0.08] bg-[rgba(18,18,20,0.78)] p-0 shadow-[0_20px_50px_-28px_rgba(0,0,0,0.65)]">
           <div
@@ -182,23 +182,23 @@ function UsersPage() {
 
           <div className="flex flex-col gap-3 border-b border-white/[0.06] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <div className="relative min-w-0 flex-1 sm:max-w-sm">
-              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search name or phone…"
-                className="h-10 border-white/[0.08] bg-[#17191D] pl-9 focus-visible:ring-white/10"
+                placeholder={t("users.search")}
+                className="h-10 border-white/[0.08] bg-[#17191D] ps-9 focus-visible:ring-white/10"
               />
             </div>
             <Select value={roleFilter} onValueChange={setRoleFilter}>
               <SelectTrigger className="h-10 w-full border-white/[0.08] bg-[#17191D] sm:w-52">
-                <SelectValue placeholder="All roles" />
+                <SelectValue placeholder={t("users.allRoles")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All roles</SelectItem>
+                <SelectItem value="all">{t("users.allRoles")}</SelectItem>
                 {ROLE_OPTIONS.map((r) => (
                   <SelectItem key={r} value={r}>
-                    {STAFF_ROLE_LABELS[r]}
+                    {t((`role.${r}`) as TranslationKey)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -210,19 +210,19 @@ function UsersPage() {
               <TableHeader>
                 <TableRow className="border-white/[0.06] hover:bg-transparent">
                   <TableHead className="h-11 px-5 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                    Name
+                    {t("users.name")}
                   </TableHead>
                   <TableHead className="h-11 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                    Role
+                    {t("users.role")}
                   </TableHead>
                   <TableHead className="h-11 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                    Phone
+                    {t("users.phone")}
                   </TableHead>
                   <TableHead className="h-11 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                    Status
+                    {t("users.status")}
                   </TableHead>
                   <TableHead className="h-11 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                    Created
+                    {t("users.created")}
                   </TableHead>
                   <TableHead className="h-11 w-12" />
                 </TableRow>
@@ -263,7 +263,7 @@ function UsersPage() {
                       colSpan={6}
                       className="py-16 text-center text-sm text-priority-high"
                     >
-                      Could not load users.
+                      {t("users.loadError")}
                     </TableCell>
                   </TableRow>
                 )}
@@ -274,10 +274,10 @@ function UsersPage() {
                         <Users className="size-5" />
                       </div>
                       <p className="mt-4 text-sm font-medium text-foreground">
-                        No users found
+                        {t("users.emptyTitle")}
                       </p>
                       <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-                        Adjust search or role filter, or invite someone new.
+                        {t("users.emptyHelp")}
                       </p>
                     </TableCell>
                   </TableRow>
@@ -306,7 +306,7 @@ function UsersPage() {
                             roleTone(u.role),
                           )}
                         >
-                          {STAFF_ROLE_LABELS[u.role as StaffRole] ?? u.role}
+                          {t((`role.${u.role}`) as TranslationKey)}
                         </span>
                       </TableCell>
                       <TableCell className="tabular-nums tracking-wide text-muted-foreground">
@@ -329,15 +329,15 @@ function UsersPage() {
                                 : "text-muted-foreground"
                             }
                           >
-                            {u.is_active ? "Active" : "Inactive"}
+                            {u.is_active ? t("users.active") : t("users.inactive")}
                           </span>
                         </span>
                       </TableCell>
                       <TableCell className="tabular-nums text-muted-foreground">
-                        {formatDate(u.created_at)}
+                        {formatDate(u.created_at, tag)}
                       </TableCell>
                       <TableCell>
-                        <UserRowActions user={u} />
+                        <UserRowActions user={u} t={t} />
                       </TableCell>
                     </TableRow>
                   ))}

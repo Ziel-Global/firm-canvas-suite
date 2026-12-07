@@ -5,6 +5,7 @@ import { Loader2, BadgeCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/contexts/auth-context";
+import { useLocale } from "@/contexts/locale-context";
 import { getDelegations, updateDelegation } from "@/lib/delegation.functions";
 import { Button } from "@/components/ui/button";
 import { SettingsSection } from "@/components/settings-section";
@@ -12,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { ListSkeleton } from "@/components/loading-skeletons";
 
 export function DelegationSettings() {
+  const { t } = useLocale();
   const { role } = useAuth();
   const isSuperAdmin = role === "super_admin";
   const fetchDelegations = useServerFn(getDelegations);
@@ -45,7 +47,7 @@ export function DelegationSettings() {
       await saveDelegation({
         data: { doc_type: docType, allowed_roles: newRoles },
       });
-      toast.success("Delegation updated");
+      toast.success(t("settings.toast.delegationUpdated"));
       queryClient.setQueryData(["approval-delegations"], (old: any) =>
         old?.map((d: any) =>
           d.doc_type === docType ? { ...d, allowed_roles: newRoles } : d,
@@ -53,7 +55,7 @@ export function DelegationSettings() {
       );
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Failed to update delegation",
+        err instanceof Error ? err.message : t("settings.toast.delegationError"),
       );
     } finally {
       setSavingDocType(null);
@@ -62,9 +64,9 @@ export function DelegationSettings() {
 
   return (
     <SettingsSection
-      eyebrow="Approvals"
-      title="Approval delegations"
-      description="Grant Admin or Senior Lawyer authority to approve specific document types. Super Admins always retain final approval power."
+      eyebrow={t("settings.approvals")}
+      title={t("settings.approvalDelegations")}
+      description={t("settings.delegationDescription")}
     >
       {isLoading ? (
         <div className="p-2">
@@ -85,10 +87,10 @@ export function DelegationSettings() {
                   </div>
                   <div>
                     <p className="text-sm font-semibold tracking-tight text-foreground">
-                      {del.doc_type} documents
+                      {t("settings.documentTypeLabel", { type: del.doc_type })}
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      Toggle who may approve this type
+                      {t("settings.toggleApprovers")}
                     </p>
                   </div>
                 </div>
@@ -117,9 +119,9 @@ export function DelegationSettings() {
                         )}
                       >
                         {saving ? (
-                          <Loader2 className="mr-1.5 size-3 animate-spin" />
+                        <Loader2 className="me-1.5 size-3 animate-spin" />
                         ) : null}
-                        {target === "admin" ? "Admin" : "Senior Lawyer"}
+                        {target === "admin" ? t("role.admin") : t("role.senior_lawyer")}
                       </Button>
                     );
                   })}
@@ -131,10 +133,10 @@ export function DelegationSettings() {
       ) : (
         <div className="px-5 py-14 text-center">
           <p className="text-sm font-medium text-foreground">
-            No document types configured
+            {t("settings.noDocumentTypes")}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Delegation rows appear once document types exist.
+            {t("settings.delegationEmptyHelp")}
           </p>
         </div>
       )}

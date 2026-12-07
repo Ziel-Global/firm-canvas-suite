@@ -24,6 +24,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { ListSkeleton } from "@/components/loading-skeletons";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag, type TranslationKey } from "@/i18n";
 
 export const Route = createFileRoute("/knowledge-base")({
   head: () => ({
@@ -51,12 +53,26 @@ const CASE_TYPES = [
   "Intellectual Property",
 ];
 
+const CASE_TYPE_KEYS: Record<string, TranslationKey> = {
+  "Civil Litigation": "knowledge.type.civil",
+  "Criminal Defence": "knowledge.type.criminal",
+  "Family Law": "knowledge.type.family",
+  Corporate: "knowledge.type.corporate",
+  Conveyancing: "knowledge.type.conveyancing",
+  Employment: "knowledge.type.employment",
+  Immigration: "knowledge.type.immigration",
+  "Personal Injury": "knowledge.type.injury",
+  "Intellectual Property": "knowledge.type.ip",
+};
+
 const fieldClass =
   "h-10 border-white/[0.08] bg-[#17191D] focus-visible:ring-white/10";
 const selectClass =
   "h-10 w-full rounded-md border border-white/[0.08] bg-[#17191D] px-3 text-sm text-foreground outline-none focus:border-white/20";
 
 function KnowledgeBasePage() {
+  const { t, locale } = useLocale();
+  const tag = localeTag[locale];
   const fetchKB = useServerFn(searchKnowledgeBase);
 
   const [q, setQ] = useState("");
@@ -115,15 +131,14 @@ function KnowledgeBasePage() {
             <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1">
               <Scale className="size-3 text-muted-foreground" />
               <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                Firm · Precedent library
+                {t("knowledge.eyebrow")}
               </span>
             </div>
             <h1 className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-[2rem]">
-              Knowledge Base
+              {t("nav.knowledgeBase")}
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Search closed matters for precedents, outcomes, and key decisions.
-              Results respect your matter permissions.
+              {t("knowledge.subtitle")}
             </p>
           </div>
 
@@ -133,14 +148,14 @@ function KnowledgeBasePage() {
             </div>
             <div>
               <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                Closed archive
+                {t("knowledge.closedArchive")}
               </p>
               <p className="mt-0.5 text-sm font-medium text-foreground">
                 {isLoading
-                  ? "Searching…"
+                  ? t("knowledge.searching")
                   : results
-                    ? `${results.length} match${results.length === 1 ? "" : "es"}`
-                    : "Ready"}
+                    ? t("knowledge.matches", { count: results.length })
+                    : t("knowledge.ready")}
               </p>
             </div>
           </div>
@@ -156,15 +171,15 @@ function KnowledgeBasePage() {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                  Query builder
+                  {t("knowledge.queryBuilder")}
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Keywords, matter type, client, and closure window
+                  {t("knowledge.queryHelp")}
                 </p>
               </div>
               {filterCount > 0 ? (
                 <span className="rounded-md bg-white/[0.08] px-2 py-0.5 text-[10px] font-semibold tabular-nums text-foreground/80">
-                  {filterCount} active
+                  {t("knowledge.activeFilters", { count: filterCount })}
                 </span>
               ) : null}
             </div>
@@ -172,13 +187,13 @@ function KnowledgeBasePage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
               <div className="space-y-1.5 sm:col-span-2 lg:col-span-4">
                 <Label className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                  Keyword search
+                  {t("knowledge.keywordSearch")}
                 </Label>
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
-                    className={cn(fieldClass, "pl-9")}
-                    placeholder="Titles, summaries, topics, decisions…"
+                    className={cn(fieldClass, "ps-9")}
+                    placeholder={t("knowledge.keywordPlaceholder")}
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
                   />
@@ -187,17 +202,17 @@ function KnowledgeBasePage() {
 
               <div className="space-y-1.5 lg:col-span-2">
                 <Label className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                  Matter type
+                  {t("knowledge.matterType")}
                 </Label>
                 <select
                   className={selectClass}
                   value={caseType}
                   onChange={(e) => setCaseType(e.target.value)}
                 >
-                  <option value="">All types</option>
-                  {CASE_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
+                  <option value="">{t("knowledge.allTypes")}</option>
+                  {CASE_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {t(CASE_TYPE_KEYS[type])}
                     </option>
                   ))}
                 </select>
@@ -205,11 +220,11 @@ function KnowledgeBasePage() {
 
               <div className="space-y-1.5 sm:col-span-2 lg:col-span-2">
                 <Label className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                  Client name
+                  {t("knowledge.clientName")}
                 </Label>
                 <Input
                   className={fieldClass}
-                  placeholder="Filter by client…"
+                  placeholder={t("knowledge.clientPlaceholder")}
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
                 />
@@ -217,7 +232,7 @@ function KnowledgeBasePage() {
 
               <div className="space-y-1.5 lg:col-span-2">
                 <Label className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                  Closed from
+                  {t("knowledge.closedFrom")}
                 </Label>
                 <Input
                   type="date"
@@ -229,7 +244,7 @@ function KnowledgeBasePage() {
 
               <div className="space-y-1.5 lg:col-span-2">
                 <Label className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                  Closed to
+                  {t("knowledge.closedTo")}
                 </Label>
                 <Input
                   type="date"
@@ -247,15 +262,15 @@ function KnowledgeBasePage() {
                 onClick={handleClear}
                 className="h-9 border border-white/[0.08] bg-white/[0.03] px-3 text-muted-foreground hover:bg-white/[0.06] hover:text-foreground"
               >
-                <X className="mr-1.5 size-4" />
-                Clear
+                <X className="me-1.5 size-4" />
+                {t("knowledge.clear")}
               </Button>
               <Button
                 type="submit"
                 className="h-9 gap-1.5 border-0 bg-gradient-to-b from-[#F8F8F8] to-[#CFCFCF] px-4 text-[#1a1c20] shadow-[0_8px_20px_rgba(0,0,0,0.22)] hover:from-white hover:to-[#d8d8d8]"
               >
                 <Search className="size-4" />
-                Search archive
+                {t("knowledge.searchArchive")}
               </Button>
             </div>
           </form>
@@ -270,14 +285,14 @@ function KnowledgeBasePage() {
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                    Results
+                    {t("knowledge.results")}
                   </span>
                   <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[10px] font-semibold tabular-nums text-foreground/80">
                     {results.length}
                   </span>
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  Expand a matter to read its closure summary
+                  {t("knowledge.expandHelp")}
                 </p>
               </div>
 
@@ -288,6 +303,8 @@ function KnowledgeBasePage() {
                       key={c.id}
                       record={c}
                       expanded={expandedId === c.id}
+                      t={t}
+                      tag={tag}
                       onToggle={() =>
                         setExpandedId((prev) => (prev === c.id ? null : c.id))
                       }
@@ -307,13 +324,13 @@ function KnowledgeBasePage() {
               </div>
               <h3 className="relative mt-6 text-lg font-semibold tracking-tight text-foreground">
                 {hasSearched || Object.keys(activeParams).length > 0
-                  ? "No matching precedents"
-                  : "Begin with a precise query"}
+                  ? t("knowledge.emptyTitle")
+                  : t("knowledge.startTitle")}
               </h3>
               <p className="relative mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
                 {hasSearched || Object.keys(activeParams).length > 0
-                  ? "No closed matters match these filters. Broaden keywords, clear the date window, or try another matter type."
-                  : "Search titles, summaries, and topics across closed matters you are permitted to view."}
+                  ? t("knowledge.emptyHelp")
+                  : t("knowledge.startHelp")}
               </p>
             </Card>
           )}
@@ -327,17 +344,21 @@ function KBCaseCard({
   record,
   expanded,
   onToggle,
+  t,
+  tag,
 }: {
   record: ClosedCaseRecord;
   expanded: boolean;
   onToggle: () => void;
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string;
+  tag: string;
 }) {
   return (
     <li>
       <button
         type="button"
         onClick={onToggle}
-        className="group flex w-full items-start gap-3.5 px-4 py-4 text-left transition-colors hover:bg-white/[0.03] sm:px-5"
+        className="group flex w-full items-start gap-3.5 px-4 py-4 text-start transition-colors hover:bg-white/[0.03] sm:px-5"
       >
         <div className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-muted-foreground transition-colors group-hover:border-white/15 group-hover:text-foreground">
           <FileText className="size-4" />
@@ -357,7 +378,7 @@ function KBCaseCard({
                 ) : null}
                 {record.case_type ? (
                   <span className="rounded-md bg-white/[0.08] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-foreground/85">
-                    {record.case_type}
+                      {CASE_TYPE_KEYS[record.case_type] ? t(CASE_TYPE_KEYS[record.case_type]) : record.case_type}
                   </span>
                 ) : null}
               </div>
@@ -372,21 +393,20 @@ function KBCaseCard({
                 {record.closed_at ? (
                   <span className="inline-flex items-center gap-1.5">
                     <CalendarDays className="size-3 shrink-0" />
-                    Closed{" "}
-                    {new Date(record.closed_at).toLocaleDateString(undefined, {
+                    {t("knowledge.closedDate", { date: new Date(record.closed_at).toLocaleDateString(tag, {
                       year: "numeric",
                       month: "short",
                       day: "numeric",
-                    })}
+                    }) })}
                   </span>
                 ) : null}
                 <span className="inline-flex items-center gap-1.5">
                   <Archive className="size-3 shrink-0" />
-                  {record.document_count} docs
+                  {t("knowledge.docs", { count: record.document_count })}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <StickyNote className="size-3 shrink-0" />
-                  {record.note_count} notes
+                  {t("knowledge.notes", { count: record.note_count })}
                 </span>
               </div>
             </div>
@@ -407,11 +427,11 @@ function KBCaseCard({
           <div className="space-y-4">
             <div>
               <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                Closure summary
+                {t("knowledge.closureSummary")}
               </p>
               <div className="mt-2 rounded-xl border border-white/[0.08] bg-[#141518] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
                 <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-foreground/85">
-                  {record.closure_summary || "No closure summary recorded."}
+                  {record.closure_summary || t("knowledge.noSummary")}
                 </pre>
               </div>
             </div>
@@ -419,10 +439,10 @@ function KBCaseCard({
             <div className="flex flex-wrap items-center justify-between gap-3">
               {record.retention_until ? (
                 <p className="text-xs text-muted-foreground">
-                  Retained until{" "}
+                  {t("knowledge.retainedUntil")}{" "}
                   <span className="font-medium text-foreground/80">
                     {new Date(record.retention_until).toLocaleDateString(
-                      undefined,
+                      tag,
                       {
                         year: "numeric",
                         month: "short",
@@ -440,8 +460,8 @@ function KBCaseCard({
                 params={{ caseId: record.id }}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-white/[0.08]"
               >
-                Open full matter
-                <ArrowUpRight className="size-3.5" />
+                {t("knowledge.openMatter")}
+                <ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
               </Link>
             </div>
           </div>

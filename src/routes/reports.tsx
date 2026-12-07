@@ -33,6 +33,8 @@ import { cn } from "@/lib/utils";
 import { PremiumLoader } from "@/components/premium-loader";
 import { TableSkeleton } from "@/components/loading-skeletons";
 import { toast } from "sonner";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag, type TranslationKey } from "@/i18n";
 
 // ─── Data Layer ─────────────────────────────────────────────────────────────
 
@@ -136,6 +138,13 @@ const TH =
   "px-4 py-3 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground";
 const TD = "px-4 py-3 text-sm";
 const ROW = "border-b border-white/[0.06] last:border-b-0 transition-colors hover:bg-white/[0.03]";
+const ROLE_KEYS: Record<string, TranslationKey> = {
+  super_admin: "role.super_admin",
+  admin: "role.admin",
+  senior_lawyer: "role.senior_lawyer",
+  junior_lawyer: "role.junior_lawyer",
+  support: "role.support",
+};
 
 function PanelHeader({
   title,
@@ -156,12 +165,13 @@ function PanelHeader({
   );
 }
 
-function money(n: number | null | undefined) {
-  return (n ?? 0).toLocaleString(undefined, { style: "currency", currency: "USD" });
+function money(n: number | null | undefined, locale: string) {
+  return (n ?? 0).toLocaleString(locale, { style: "currency", currency: "USD" });
 }
 
-function healthBadge(health: string, stalled: boolean) {
-  const label = `${health.replace("_", " ")}${stalled ? " · stalled" : ""}`;
+function healthBadge(health: string, stalled: boolean, t: (key: TranslationKey) => string) {
+  const key = health === "overdue" ? "health.overdue" : health === "at_risk" ? "health.at_risk" : "health.on_track";
+  const label = `${t(key)}${stalled ? ` · ${t("reports.stalled")}` : ""}`;
   return (
     <span
       className={cn(
@@ -179,6 +189,8 @@ function healthBadge(health: string, stalled: boolean) {
 }
 
 function ReportsPage() {
+  const { t, locale } = useLocale();
+  const tag = localeTag[locale];
   const { role } = useAuth();
   const fetchReport = useServerFn(getReportData);
   const fetchProductivity = useServerFn(getTeamProductivityData);
@@ -296,7 +308,7 @@ function ReportsPage() {
     }
 
     if (!reportData) {
-      toast.error("No report data loaded yet.");
+      toast.error(t("reports.toast.noData"));
       return;
     }
 
@@ -304,12 +316,12 @@ function ReportsPage() {
     try {
       await exportReport(format, title, reportData);
       toast.success(
-        format === "excel" ? "CSV downloaded" : "PDF downloaded",
+        format === "excel" ? t("reports.toast.csvDownloaded") : t("reports.toast.pdfDownloaded"),
       );
     } catch (err: unknown) {
       console.error("Export failed:", err);
       toast.error(
-        err instanceof Error ? err.message : "Export failed.",
+        err instanceof Error ? err.message : t("reports.toast.exportFailed"),
       );
     } finally {
       setExporting(null);
@@ -345,13 +357,13 @@ function ReportsPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-              Firm
+              {t("nav.group.firm")}
             </p>
             <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">
-              Reports
+              {t("reports.title")}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Operations exports · live data · auto-sync every 30s
+              {t("reports.subtitle")}
             </p>
           </div>
 
@@ -375,9 +387,9 @@ function ReportsPage() {
               className="h-9 border border-white/[0.08] bg-white/[0.03] px-3 text-muted-foreground hover:bg-white/[0.06] hover:text-foreground"
             >
               <RefreshCw
-                className={cn("mr-2 size-4", isSyncing && "animate-spin")}
+                className={cn("me-2 size-4", isSyncing && "animate-spin")}
               />
-              Sync
+              {t("reports.sync")}
             </Button>
             <Button
               variant="ghost"
@@ -387,11 +399,11 @@ function ReportsPage() {
               className="h-9 border border-white/[0.08] bg-white/[0.03] px-3 text-foreground hover:bg-white/[0.06]"
             >
               {exporting === "excel" ? (
-                <PremiumLoader size="sm" className="mr-2" />
+                <PremiumLoader size="sm" className="me-2" />
               ) : (
-                <TableIcon className="mr-2 size-4" />
+                <TableIcon className="me-2 size-4" />
               )}
-              Export CSV
+              {t("reports.exportCsv")}
             </Button>
             <Button
               size="sm"
@@ -400,11 +412,11 @@ function ReportsPage() {
               className="h-9 gap-1.5 border-0 bg-gradient-to-b from-[#F8F8F8] to-[#CFCFCF] px-3 text-[#1a1c20] shadow-[0_8px_20px_rgba(0,0,0,0.22)] hover:from-white hover:to-[#d8d8d8]"
             >
               {exporting === "pdf" ? (
-                <PremiumLoader size="sm" className="mr-2" />
+                <PremiumLoader size="sm" className="me-2" />
               ) : (
-                <FileText className="mr-2 size-4" />
+                <FileText className="me-2 size-4" />
               )}
-              Export PDF
+              {t("reports.exportPdf")}
             </Button>
           </div>
         </div>
@@ -417,7 +429,7 @@ function ReportsPage() {
                 className="gap-1.5 rounded-lg px-3 py-2 text-xs data-[state=active]:bg-white/[0.1] data-[state=active]:text-foreground data-[state=active]:shadow-sm"
               >
                 <Activity className="size-3.5" />
-                Matter progress
+                {t("reports.tab.cases")}
               </TabsTrigger>
               {(role === "super_admin" || role === "admin") && (
                 <TabsTrigger
@@ -425,7 +437,7 @@ function ReportsPage() {
                   className="gap-1.5 rounded-lg px-3 py-2 text-xs data-[state=active]:bg-white/[0.1] data-[state=active]:text-foreground data-[state=active]:shadow-sm"
                 >
                   <TableIcon className="size-3.5" />
-                  Workload
+                  {t("reports.tab.workload")}
                 </TabsTrigger>
               )}
               {(role === "super_admin" || role === "admin") && (
@@ -434,7 +446,7 @@ function ReportsPage() {
                   className="gap-1.5 rounded-lg px-3 py-2 text-xs data-[state=active]:bg-white/[0.1] data-[state=active]:text-foreground data-[state=active]:shadow-sm"
                 >
                   <Users className="size-3.5" />
-                  Client follow-up
+                  {t("reports.tab.followup")}
                 </TabsTrigger>
               )}
               {role === "super_admin" && (
@@ -443,7 +455,7 @@ function ReportsPage() {
                   className="gap-1.5 rounded-lg px-3 py-2 text-xs data-[state=active]:bg-white/[0.1] data-[state=active]:text-foreground data-[state=active]:shadow-sm"
                 >
                   <Activity className="size-3.5" />
-                  Team productivity
+                  {t("reports.tab.productivity")}
                 </TabsTrigger>
               )}
               {role === "super_admin" && (
@@ -452,7 +464,7 @@ function ReportsPage() {
                   className="gap-1.5 rounded-lg px-3 py-2 text-xs data-[state=active]:bg-white/[0.1] data-[state=active]:text-foreground data-[state=active]:shadow-sm"
                 >
                   <FileText className="size-3.5" />
-                  Approval queue
+                  {t("reports.tab.queue")}
                 </TabsTrigger>
               )}
               {isBillingAdmin && (
@@ -461,7 +473,7 @@ function ReportsPage() {
                   className="gap-1.5 rounded-lg px-3 py-2 text-xs data-[state=active]:bg-white/[0.1] data-[state=active]:text-foreground data-[state=active]:shadow-sm"
                 >
                   <Receipt className="size-3.5" />
-                  Billing
+                  {t("reports.tab.billing")}
                 </TabsTrigger>
               )}
             </TabsList>
@@ -470,24 +482,24 @@ function ReportsPage() {
           <TabsContent value="cases" className="mt-4">
             <Card className={PANEL}>
               <PanelHeader
-                title="Matter progress report"
+                title={t("reports.tab.cases")}
                 meta={
                   casesData
-                    ? `${casesData.length} active matters`
-                    : "Loading…"
+                    ? t("reports.count.activeMatters", { count: casesData.length })
+                    : t("reports.loading")
                 }
               />
               <div className="overflow-x-auto">
                 <table className="w-full text-left">
                   <thead>
                     <tr className="border-b border-white/[0.06]">
-                      <th className={TH}>Ref</th>
-                      <th className={TH}>Matter title</th>
-                      <th className={TH}>Current stage</th>
-                      <th className={TH}>Assigned</th>
-                      <th className={TH}>Next deadline</th>
-                      <th className={cn(TH, "text-right")}>Last activity</th>
-                      <th className={cn(TH, "text-right")}>Status</th>
+                      <th className={TH}>{t("reports.columns.ref")}</th>
+                      <th className={TH}>{t("reports.columns.matterTitle")}</th>
+                      <th className={TH}>{t("reports.columns.currentStage")}</th>
+                      <th className={TH}>{t("reports.columns.assigned")}</th>
+                      <th className={TH}>{t("reports.columns.nextDeadline")}</th>
+                      <th className={cn(TH, "text-end")}>{t("reports.columns.lastActivity")}</th>
+                      <th className={cn(TH, "text-end")}>{t("reports.columns.status")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -507,7 +519,7 @@ function ReportsPage() {
                           colSpan={7}
                           className="px-4 py-12 text-center text-sm text-muted-foreground"
                         >
-                          No active matters found.
+                          {t("reports.empty.noActiveMatters")}
                         </td>
                       </tr>
                     ) : (
@@ -538,10 +550,10 @@ function ReportsPage() {
                             {row.title}
                           </td>
                           <td className={cn(TD, "text-xs text-muted-foreground")}>
-                            {row.stageName}
+                            {row.stageName.toLowerCase() === "no active stage" ? t("dashboard.stage.noActiveStage") : row.stageName}
                           </td>
                           <td className={cn(TD, "text-xs text-muted-foreground")}>
-                            {row.assignedMember}
+                            {row.assignedMember === "Unassigned" ? t("tasks.unassigned") : row.assignedMember}
                           </td>
                           <td
                             className={cn(
@@ -550,10 +562,10 @@ function ReportsPage() {
                             )}
                           >
                             {row.nextDeadline
-                              ? new Date(row.nextDeadline).toLocaleDateString()
+                              ? new Date(row.nextDeadline).toLocaleDateString(tag)
                               : "—"}
                           </td>
-                          <td className={cn(TD, "text-right tabular-nums")}>
+                          <td className={cn(TD, "text-end tabular-nums")}>
                             {row.daysSinceActivity === -1 ? (
                               "—"
                             ) : (
@@ -565,13 +577,13 @@ function ReportsPage() {
                                 }
                               >
                                 {row.daysSinceActivity === 0
-                                  ? "Today"
-                                  : `${row.daysSinceActivity}d ago`}
+                                  ? t("reports.today")
+                                  : t("reports.daysAgo", { count: row.daysSinceActivity })}
                               </span>
                             )}
                           </td>
-                          <td className={cn(TD, "text-right")}>
-                            {healthBadge(row.health, row.isStalled)}
+                          <td className={cn(TD, "text-end")}>
+                            {healthBadge(row.health, row.isStalled, t)}
                           </td>
                         </tr>
                       ))
@@ -598,7 +610,7 @@ function ReportsPage() {
                           : "text-muted-foreground hover:text-foreground",
                       )}
                     >
-                      {tr}
+                      {t(`reports.time.${tr}`)}
                     </button>
                   ))}
                 </div>
@@ -606,24 +618,24 @@ function ReportsPage() {
 
               <Card className={PANEL}>
                 <PanelHeader
-                  title={`Team productivity · ${timeRange}`}
+                  title={t("reports.productivity.title", { range: t(`reports.time.${timeRange}`) })}
                   meta={
-                    prodData ? `${prodData.length} members` : "Loading…"
+                    prodData ? t("reports.count.members", { count: prodData.length }) : t("reports.loading")
                   }
                 />
                 <div className="overflow-x-auto">
                   <table className="w-full text-left">
                     <thead>
                       <tr className="border-b border-white/[0.06]">
-                        <th className={TH}>Member</th>
-                        <th className={TH}>Role</th>
-                        <th className={cn(TH, "text-right")}>Completed</th>
-                        <th className={cn(TH, "text-right")}>Avg time (h)</th>
-                        <th className={cn(TH, "text-right")}>Overdue</th>
-                        <th className={cn(TH, "text-right")}>Active</th>
-                        <th className={cn(TH, "text-right")}>Docs sub</th>
-                        <th className={cn(TH, "text-right")}>Approved</th>
-                        <th className={cn(TH, "text-right")}>Revisions</th>
+                        <th className={TH}>{t("reports.columns.member")}</th>
+                        <th className={TH}>{t("reports.columns.role")}</th>
+                        <th className={cn(TH, "text-end")}>{t("reports.columns.completed")}</th>
+                        <th className={cn(TH, "text-end")}>{t("reports.columns.avgTimeHours")}</th>
+                        <th className={cn(TH, "text-end")}>{t("reports.columns.overdue")}</th>
+                        <th className={cn(TH, "text-end")}>{t("reports.columns.active")}</th>
+                        <th className={cn(TH, "text-end")}>{t("reports.columns.docsSubmitted")}</th>
+                        <th className={cn(TH, "text-end")}>{t("reports.columns.approved")}</th>
+                        <th className={cn(TH, "text-end")}>{t("reports.columns.revisions")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -643,7 +655,7 @@ function ReportsPage() {
                             colSpan={9}
                             className="px-4 py-12 text-center text-sm text-muted-foreground"
                           >
-                            No team data available.
+                            {t("reports.empty.noTeamData")}
                           </td>
                         </tr>
                       ) : (
@@ -663,7 +675,7 @@ function ReportsPage() {
                                 "text-xs capitalize text-muted-foreground",
                               )}
                             >
-                              {row.role.replace(/_/g, " ")}
+                              {ROLE_KEYS[row.role] ? t(ROLE_KEYS[row.role]) : row.role}
                             </td>
                             <td
                               className={cn(
@@ -738,23 +750,23 @@ function ReportsPage() {
             <TabsContent value="workload" className="mt-4">
               <Card className={PANEL}>
                 <PanelHeader
-                  title="Workload distribution"
+                  title={t("reports.workload.title")}
                   meta={
                     workloadData
-                      ? `${workloadData.length} members`
-                      : "Loading…"
+                      ? t("reports.count.members", { count: workloadData.length })
+                      : t("reports.loading")
                   }
                 />
                 <div className="overflow-x-auto">
                   <table className="w-full text-left">
                     <thead>
                       <tr className="border-b border-white/[0.06]">
-                        <th className={TH}>Member</th>
-                        <th className={TH}>Role</th>
-                        <th className={cn(TH, "text-right")}>Active matters</th>
-                        <th className={cn(TH, "text-right")}>Active tasks</th>
-                        <th className={cn(TH, "text-right")}>Est. hours</th>
-                        <th className={cn(TH, "text-right")}>Bandwidth</th>
+                        <th className={TH}>{t("reports.columns.member")}</th>
+                        <th className={TH}>{t("reports.columns.role")}</th>
+                        <th className={cn(TH, "text-end")}>{t("reports.columns.activeMatters")}</th>
+                        <th className={cn(TH, "text-end")}>{t("reports.columns.activeTasks")}</th>
+                        <th className={cn(TH, "text-end")}>{t("reports.columns.estimatedHours")}</th>
+                        <th className={cn(TH, "text-end")}>{t("reports.columns.bandwidth")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -774,7 +786,7 @@ function ReportsPage() {
                             colSpan={6}
                             className="px-4 py-12 text-center text-sm text-muted-foreground"
                           >
-                            No team data available.
+                            {t("reports.empty.noTeamData")}
                           </td>
                         </tr>
                       ) : (
@@ -794,7 +806,7 @@ function ReportsPage() {
                                 "text-xs capitalize text-muted-foreground",
                               )}
                             >
-                              {row.role.replace(/_/g, " ")}
+                              {ROLE_KEYS[row.role] ? t(ROLE_KEYS[row.role]) : row.role}
                             </td>
                             <td
                               className={cn(
@@ -818,7 +830,7 @@ function ReportsPage() {
                                 "text-right tabular-nums text-muted-foreground",
                               )}
                             >
-                              {row.estHoursRemaining} hrs
+                                {t("reports.hours", { count: row.estHoursRemaining })}
                             </td>
                             <td className={cn(TD, "text-right")}>
                               <span
@@ -833,7 +845,15 @@ function ReportsPage() {
                                         : "bg-priority-high/15 text-priority-high",
                                 )}
                               >
-                                {row.bandwidth}
+                                {t(
+                                  row.bandwidth === "Available"
+                                    ? "reports.bandwidth.available"
+                                    : row.bandwidth === "Moderate"
+                                      ? "reports.bandwidth.moderate"
+                                      : row.bandwidth === "High Load"
+                                        ? "reports.bandwidth.highLoad"
+                                        : "reports.bandwidth.overloaded",
+                                )}
                               </span>
                             </td>
                           </tr>
@@ -850,23 +870,23 @@ function ReportsPage() {
             <TabsContent value="queue" className="mt-4">
               <Card className={PANEL}>
                 <PanelHeader
-                  title="Approval queue report"
+                  title={t("reports.queue.title")}
                   meta={
                     queueData
-                      ? `${queueData.length} pending`
-                      : "Loading…"
+                      ? t("reports.count.pending", { count: queueData.length })
+                      : t("reports.loading")
                   }
                 />
                 <div className="overflow-x-auto">
                   <table className="w-full text-left">
                     <thead>
                       <tr className="border-b border-white/[0.06]">
-                        <th className={TH}>Document</th>
-                        <th className={TH}>Matter ref</th>
-                        <th className={TH}>Matter title</th>
-                        <th className={TH}>Submitted by</th>
-                        <th className={TH}>Submitted at</th>
-                        <th className={cn(TH, "text-right")}>Wait (days)</th>
+                        <th className={TH}>{t("reports.columns.document")}</th>
+                        <th className={TH}>{t("reports.columns.matterRef")}</th>
+                        <th className={TH}>{t("reports.columns.matterTitle")}</th>
+                        <th className={TH}>{t("reports.columns.submittedBy")}</th>
+                        <th className={TH}>{t("reports.columns.submittedAt")}</th>
+                        <th className={cn(TH, "text-end")}>{t("reports.columns.waitDays")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -886,7 +906,7 @@ function ReportsPage() {
                             colSpan={6}
                             className="px-4 py-12 text-center text-sm text-muted-foreground"
                           >
-                            No pending approvals.
+                            {t("reports.empty.noPendingApprovals")}
                           </td>
                         </tr>
                       ) : (
@@ -920,12 +940,12 @@ function ReportsPage() {
                                 "text-xs tabular-nums text-muted-foreground",
                               )}
                             >
-                              {new Date(row.submittedAt).toLocaleDateString()}
+                              {new Date(row.submittedAt).toLocaleDateString(tag)}
                             </td>
                             <td
                               className={cn(
                                 TD,
-                                "text-right tabular-nums font-medium",
+                                "text-end tabular-nums font-medium",
                                 row.waitedDays > 2
                                   ? "text-priority-high"
                                   : "text-foreground",
@@ -947,24 +967,24 @@ function ReportsPage() {
             <TabsContent value="followup" className="mt-4">
               <Card className={PANEL}>
                 <PanelHeader
-                  title="Client follow-up report"
+                  title={t("reports.followup.title")}
                   meta={
                     followupData
-                      ? `${followupData.length} clients`
-                      : "Loading…"
+                      ? t("reports.count.clients", { count: followupData.length })
+                      : t("reports.loading")
                   }
                 />
                 <div className="overflow-x-auto">
                   <table className="w-full text-left">
                     <thead>
                       <tr className="border-b border-white/[0.06]">
-                        <th className={TH}>Client</th>
-                        <th className={TH}>Email</th>
-                        <th className={cn(TH, "text-right")}>Active matters</th>
-                        <th className={cn(TH, "text-right")}>Last comm.</th>
-                        <th className={cn(TH, "text-right")}>Next hearing</th>
-                        <th className={cn(TH, "text-right")}>Billing</th>
-                        <th className={cn(TH, "text-right")}>Status</th>
+                        <th className={TH}>{t("reports.columns.client")}</th>
+                        <th className={TH}>{t("reports.columns.email")}</th>
+                        <th className={cn(TH, "text-end")}>{t("reports.columns.activeMatters")}</th>
+                        <th className={cn(TH, "text-end")}>{t("reports.columns.lastCommunication")}</th>
+                        <th className={cn(TH, "text-end")}>{t("reports.columns.nextHearing")}</th>
+                        <th className={cn(TH, "text-end")}>{t("reports.columns.billing")}</th>
+                        <th className={cn(TH, "text-end")}>{t("reports.columns.status")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -984,7 +1004,7 @@ function ReportsPage() {
                             colSpan={7}
                             className="px-4 py-12 text-center text-sm text-muted-foreground"
                           >
-                            No active clients.
+                            {t("reports.empty.noActiveClients")}
                           </td>
                         </tr>
                       ) : (
@@ -1010,12 +1030,12 @@ function ReportsPage() {
                             <td
                               className={cn(
                                 TD,
-                                "text-right tabular-nums text-muted-foreground",
+                                "text-end tabular-nums text-muted-foreground",
                               )}
                             >
                               {row.activeCases}
                             </td>
-                            <td className={cn(TD, "text-right tabular-nums")}>
+                            <td className={cn(TD, "text-end tabular-nums")}>
                               {row.lastCommunicationDate ? (
                                 <span
                                   className={
@@ -1026,7 +1046,7 @@ function ReportsPage() {
                                 >
                                   {new Date(
                                     row.lastCommunicationDate,
-                                  ).toLocaleDateString()}
+                                  ).toLocaleDateString(tag)}
                                 </span>
                               ) : (
                                 <span className="font-semibold text-amber-200/90">
@@ -1037,24 +1057,24 @@ function ReportsPage() {
                             <td
                               className={cn(
                                 TD,
-                                "text-right tabular-nums text-muted-foreground",
+                                "text-end tabular-nums text-muted-foreground",
                               )}
                             >
                               {row.upcomingHearingDate
                                 ? new Date(
                                     row.upcomingHearingDate,
-                                  ).toLocaleDateString()
+                                  ).toLocaleDateString(tag)
                                 : "—"}
                             </td>
                             <td
                               className={cn(
                                 TD,
-                                "text-right tabular-nums text-muted-foreground",
+                                "text-end tabular-nums text-muted-foreground",
                               )}
                             >
-                              ${row.outstandingBilling.toFixed(2)}
+                              {money(row.outstandingBilling, tag)}
                             </td>
-                            <td className={cn(TD, "text-right")}>
+                            <td className={cn(TD, "text-end")}>
                               <span
                                 className={cn(
                                   "inline-flex rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide whitespace-nowrap",
@@ -1063,7 +1083,7 @@ function ReportsPage() {
                                     : "bg-white/[0.1] text-foreground",
                                 )}
                               >
-                                {row.isOverdue ? "Overdue contact" : "On track"}
+                                {row.isOverdue ? t("reports.status.overdueContact") : t("reports.status.onTrack")}
                               </span>
                             </td>
                           </tr>
@@ -1085,35 +1105,35 @@ function ReportsPage() {
                 className="w-fit rounded-xl border border-white/[0.08] bg-[rgba(18,18,20,0.72)] p-1"
               >
                 <ToggleGroupItem value="aging" className="text-xs">
-                  AR aging
+                  {t("reports.billingView.aging")}
                 </ToggleGroupItem>
                 <ToggleGroupItem value="history" className="text-xs">
-                  Billing history
+                  {t("reports.billingView.history")}
                 </ToggleGroupItem>
                 <ToggleGroupItem value="balance" className="text-xs">
-                  Matter balance
+                  {t("reports.billingView.balance")}
                 </ToggleGroupItem>
                 <ToggleGroupItem value="revenue" className="text-xs">
-                  Revenue
+                  {t("reports.billingView.revenue")}
                 </ToggleGroupItem>
               </ToggleGroup>
 
               {billingView === "aging" ? (
                 <Card className={PANEL}>
                   <PanelHeader
-                    title="Accounts receivable aging"
-                    meta={agingData ? `${agingData.length} unpaid invoices` : "Loading…"}
+                    title={t("reports.aging.title")}
+                    meta={agingData ? t("reports.count.unpaidInvoices", { count: agingData.length }) : t("reports.loading")}
                   />
                   <div className="overflow-x-auto">
                     <table className="w-full text-left">
                       <thead>
                         <tr className="border-b border-white/[0.06]">
-                          <th className={TH}>Invoice</th>
-                          <th className={TH}>Matter</th>
-                          <th className={TH}>Client</th>
-                          <th className={cn(TH, "text-right")}>Balance</th>
-                          <th className={cn(TH, "text-right")}>Days overdue</th>
-                          <th className={cn(TH, "text-right")}>Bucket</th>
+                          <th className={TH}>{t("billing.invoice")}</th>
+                          <th className={TH}>{t("billing.column.matter")}</th>
+                          <th className={TH}>{t("billing.column.client")}</th>
+                          <th className={cn(TH, "text-end")}>{t("billing.column.balance")}</th>
+                          <th className={cn(TH, "text-end")}>{t("reports.columns.daysOverdue")}</th>
+                          <th className={cn(TH, "text-end")}>{t("reports.columns.bucket")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1126,7 +1146,7 @@ function ReportsPage() {
                         ) : !agingData || agingData.length === 0 ? (
                           <tr>
                             <td colSpan={6} className="px-4 py-12 text-center text-sm text-muted-foreground">
-                              Nothing outstanding.
+                              {t("reports.empty.nothingOutstanding")}
                             </td>
                           </tr>
                         ) : (
@@ -1135,11 +1155,11 @@ function ReportsPage() {
                               <td className={cn(TD, "font-mono text-xs")}>{row.invoiceNumber}</td>
                               <td className={cn(TD, "max-w-[200px] truncate")}>{row.caseTitle ?? "—"}</td>
                               <td className={cn(TD, "text-muted-foreground")}>{row.clientName ?? "—"}</td>
-                              <td className={cn(TD, "text-right tabular-nums")}>{money(row.balance)}</td>
-                              <td className={cn(TD, "text-right tabular-nums text-muted-foreground")}>
+                              <td className={cn(TD, "text-end tabular-nums")}>{money(row.balance, tag)}</td>
+                              <td className={cn(TD, "text-end tabular-nums text-muted-foreground")}>
                                 {row.daysOverdue}
                               </td>
-                              <td className={cn(TD, "text-right")}>
+                              <td className={cn(TD, "text-end")}>
                                 <span
                                   className={cn(
                                     "inline-flex rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
@@ -1163,20 +1183,20 @@ function ReportsPage() {
               ) : billingView === "history" ? (
                 <Card className={PANEL}>
                   <PanelHeader
-                    title="Billing history"
-                    meta={historyData ? `${historyData.length} invoices` : "Loading…"}
+                    title={t("reports.history.title")}
+                    meta={historyData ? t("reports.count.invoices", { count: historyData.length }) : t("reports.loading")}
                   />
                   <div className="overflow-x-auto">
                     <table className="w-full text-left">
                       <thead>
                         <tr className="border-b border-white/[0.06]">
-                          <th className={TH}>Invoice</th>
-                          <th className={TH}>Matter</th>
-                          <th className={TH}>Client</th>
-                          <th className={TH}>Status</th>
-                          <th className={TH}>Issued</th>
-                          <th className={cn(TH, "text-right")}>Total</th>
-                          <th className={cn(TH, "text-right")}>Paid</th>
+                          <th className={TH}>{t("billing.invoice")}</th>
+                          <th className={TH}>{t("billing.column.matter")}</th>
+                          <th className={TH}>{t("billing.column.client")}</th>
+                          <th className={TH}>{t("billing.column.status")}</th>
+                          <th className={TH}>{t("reports.columns.issued")}</th>
+                          <th className={cn(TH, "text-end")}>{t("billing.column.total")}</th>
+                          <th className={cn(TH, "text-end")}>{t("billing.paid")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1189,7 +1209,7 @@ function ReportsPage() {
                         ) : !historyData || historyData.length === 0 ? (
                           <tr>
                             <td colSpan={7} className="px-4 py-12 text-center text-sm text-muted-foreground">
-                              No invoices found.
+                              {t("reports.empty.noInvoices")}
                             </td>
                           </tr>
                         ) : (
@@ -1199,12 +1219,19 @@ function ReportsPage() {
                               <td className={cn(TD, "max-w-[200px] truncate")}>{row.caseTitle ?? "—"}</td>
                               <td className={cn(TD, "text-muted-foreground")}>{row.clientName ?? "—"}</td>
                               <td className={cn(TD, "text-xs capitalize text-muted-foreground")}>
-                                {row.status.replace(/_/g, " ")}
+                                {t(({
+                                  draft: "billing.status.draft",
+                                  sent: "billing.status.sent",
+                                  partially_paid: "billing.status.partiallyPaid",
+                                  paid: "billing.status.paid",
+                                  overdue: "billing.status.overdue",
+                                  void: "billing.status.void",
+                                } as Record<string, TranslationKey>)[row.status] ?? "billing.column.status")}
                               </td>
-                              <td className={cn(TD, "text-muted-foreground")}>{row.issueDate ?? "—"}</td>
-                              <td className={cn(TD, "text-right tabular-nums")}>{money(row.total)}</td>
-                              <td className={cn(TD, "text-right tabular-nums text-muted-foreground")}>
-                                {money(row.amountPaid)}
+                              <td className={cn(TD, "text-muted-foreground")}>{row.issueDate ? new Date(row.issueDate).toLocaleDateString(tag) : "—"}</td>
+                              <td className={cn(TD, "text-end tabular-nums")}>{money(row.total, tag)}</td>
+                              <td className={cn(TD, "text-end tabular-nums text-muted-foreground")}>
+                                {money(row.amountPaid, tag)}
                               </td>
                             </tr>
                           ))
@@ -1216,17 +1243,17 @@ function ReportsPage() {
               ) : billingView === "balance" ? (
                 <Card className={PANEL}>
                   <PanelHeader
-                    title="Matter balance summary"
-                    meta={balanceData ? `${balanceData.length} matters` : "Loading…"}
+                    title={t("reports.balance.title")}
+                    meta={balanceData ? t("reports.count.matters", { count: balanceData.length }) : t("reports.loading")}
                   />
                   <div className="overflow-x-auto">
                     <table className="w-full text-left">
                       <thead>
                         <tr className="border-b border-white/[0.06]">
-                          <th className={TH}>Matter</th>
-                          <th className={cn(TH, "text-right")}>Billed</th>
-                          <th className={cn(TH, "text-right")}>Paid</th>
-                          <th className={cn(TH, "text-right")}>Outstanding</th>
+                          <th className={TH}>{t("billing.column.matter")}</th>
+                          <th className={cn(TH, "text-end")}>{t("reports.columns.billed")}</th>
+                          <th className={cn(TH, "text-end")}>{t("reports.columns.paid")}</th>
+                          <th className={cn(TH, "text-end")}>{t("reports.columns.outstanding")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1239,7 +1266,7 @@ function ReportsPage() {
                         ) : !balanceData || balanceData.length === 0 ? (
                           <tr>
                             <td colSpan={4} className="px-4 py-12 text-center text-sm text-muted-foreground">
-                              No billed matters yet.
+                              {t("reports.empty.noBilledMatters")}
                             </td>
                           </tr>
                         ) : (
@@ -1249,18 +1276,18 @@ function ReportsPage() {
                                 {row.caseRef ? `${row.caseRef} · ` : ""}
                                 {row.caseTitle}
                               </td>
-                              <td className={cn(TD, "text-right tabular-nums")}>{money(row.totalBilled)}</td>
-                              <td className={cn(TD, "text-right tabular-nums text-muted-foreground")}>
-                                {money(row.totalPaid)}
+                              <td className={cn(TD, "text-end tabular-nums")}>{money(row.totalBilled, tag)}</td>
+                              <td className={cn(TD, "text-end tabular-nums text-muted-foreground")}>
+                                {money(row.totalPaid, tag)}
                               </td>
                               <td
                                 className={cn(
                                   TD,
-                                  "text-right tabular-nums",
+                                  "text-end tabular-nums",
                                   row.outstanding > 0 ? "text-priority-high" : "text-foreground",
                                 )}
                               >
-                                {money(row.outstanding)}
+                                {money(row.outstanding, tag)}
                               </td>
                             </tr>
                           ))
@@ -1272,16 +1299,16 @@ function ReportsPage() {
               ) : (
                 <Card className={PANEL}>
                   <PanelHeader
-                    title="Revenue by timekeeper"
-                    meta={revenueData ? `Total ${money(revenueData.totalRevenue)}` : "Loading…"}
+                    title={t("reports.revenue.title")}
+                    meta={revenueData ? t("reports.total", { amount: money(revenueData.totalRevenue, tag) }) : t("reports.loading")}
                   />
                   <div className="overflow-x-auto">
                     <table className="w-full text-left">
                       <thead>
                         <tr className="border-b border-white/[0.06]">
-                          <th className={TH}>Timekeeper</th>
-                          <th className={cn(TH, "text-right")}>Billed hours</th>
-                          <th className={cn(TH, "text-right")}>Revenue</th>
+                          <th className={TH}>{t("reports.columns.timekeeper")}</th>
+                          <th className={cn(TH, "text-end")}>{t("reports.columns.billedHours")}</th>
+                          <th className={cn(TH, "text-end")}>{t("reports.columns.revenue")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1294,17 +1321,17 @@ function ReportsPage() {
                         ) : !revenueData || revenueData.byTimekeeper.length === 0 ? (
                           <tr>
                             <td colSpan={3} className="px-4 py-12 text-center text-sm text-muted-foreground">
-                              No billed time yet.
+                              {t("reports.empty.noBilledTime")}
                             </td>
                           </tr>
                         ) : (
                           revenueData.byTimekeeper.map((row) => (
                             <tr key={row.timekeeperId} className={ROW}>
                               <td className={cn(TD, "font-medium text-foreground")}>{row.timekeeperName}</td>
-                              <td className={cn(TD, "text-right tabular-nums text-muted-foreground")}>
-                                {row.billedHours}
+                              <td className={cn(TD, "text-end tabular-nums text-muted-foreground")}>
+                                {t("reports.hours", { count: row.billedHours })}
                               </td>
-                              <td className={cn(TD, "text-right tabular-nums")}>{money(row.revenue)}</td>
+                              <td className={cn(TD, "text-end tabular-nums")}>{money(row.revenue, tag)}</td>
                             </tr>
                           ))
                         )}

@@ -17,6 +17,8 @@ import {
   type ReminderUnit,
 } from "@/lib/reminder-utils";
 import { useAuth } from "@/contexts/auth-context";
+import { useLocale } from "@/contexts/locale-context";
+import type { TranslationKey } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -31,12 +33,18 @@ import {
 import { SettingsSection } from "@/components/settings-section";
 import { cn } from "@/lib/utils";
 
-const TYPE_LABELS: Record<string, string> = {
-  meeting: "Meeting",
-  hearing: "Court hearing",
-  deadline: "Deadline",
-  call: "Call",
-  internal: "Internal",
+const TYPE_KEYS: Record<string, TranslationKey> = {
+  meeting: "settings.event.meeting",
+  hearing: "settings.event.hearing",
+  deadline: "settings.event.deadline",
+  call: "settings.event.call",
+  internal: "settings.event.internal",
+};
+
+const CHANNEL_KEYS: Record<string, TranslationKey> = {
+  email: "settings.channel.email",
+  sms: "settings.channel.sms",
+  in_app: "settings.channel.inApp",
 };
 
 interface OffsetRule {
@@ -65,6 +73,7 @@ function TypeCard({
   initial: { offsets: number[]; channels: ReminderChannel[] };
   canEdit: boolean;
 }) {
+  const { t } = useLocale();
   const queryClient = useQueryClient();
   const save = useServerFn(updateReminderDefault);
 
@@ -91,7 +100,7 @@ function TypeCard({
         },
       }),
     onSuccess: () => {
-      toast.success(`${TYPE_LABELS[eventType] ?? eventType} reminders saved`);
+      toast.success(t("settings.toast.remindersSaved", { type: TYPE_KEYS[eventType] ? t(TYPE_KEYS[eventType]) : eventType }));
       queryClient.invalidateQueries({ queryKey: ["reminder-defaults"] });
       queryClient.invalidateQueries({ queryKey: ["reminder-defaults-settings"] });
     },
@@ -116,19 +125,18 @@ function TypeCard({
   return (
     <Card className="border-white/[0.08] bg-[rgba(18,18,20,0.72)] p-5 shadow-[0_12px_32px_-20px_rgba(0,0,0,0.5)]">
       <h3 className="text-sm font-semibold tracking-tight text-foreground">
-        {TYPE_LABELS[eventType] ?? eventType}
+        {TYPE_KEYS[eventType] ? t(TYPE_KEYS[eventType]) : eventType}
       </h3>
       <p className="mt-0.5 text-xs text-muted-foreground">
-        Default reminders applied to new{" "}
-        {TYPE_LABELS[eventType]?.toLowerCase() ?? eventType} events.
+        {t("settings.defaultRemindersHelp", { type: TYPE_KEYS[eventType] ? t(TYPE_KEYS[eventType]) : eventType })}
       </p>
 
       <div className="mt-4 space-y-2">
         <Label className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-          Offsets before the event
+          {t("settings.offsetsBefore")}
         </Label>
         {draft.offsets.length === 0 && (
-          <p className="text-xs text-muted-foreground">No reminders.</p>
+          <p className="text-xs text-muted-foreground">{t("settings.noReminders")}</p>
         )}
         {draft.offsets.map((o) => (
           <div key={o.id} className="flex items-center gap-2">
@@ -155,25 +163,25 @@ function TypeCard({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="minutes">Minutes</SelectItem>
-                <SelectItem value="hours">Hours</SelectItem>
-                <SelectItem value="days">Days</SelectItem>
+                <SelectItem value="minutes">{t("settings.minutes")}</SelectItem>
+                <SelectItem value="hours">{t("settings.hours")}</SelectItem>
+                <SelectItem value="days">{t("settings.days")}</SelectItem>
               </SelectContent>
             </Select>
-            <span className="text-xs text-muted-foreground">before</span>
+            <span className="text-xs text-muted-foreground">{t("settings.before")}</span>
             {canEdit && (
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="ml-auto h-8 w-8 border border-white/[0.08] bg-white/[0.03]"
+                className="ms-auto h-8 w-8 border border-white/[0.08] bg-white/[0.03]"
                 onClick={() =>
                   setDraft((d) => ({
                     ...d,
                     offsets: d.offsets.filter((x) => x.id !== o.id),
                   }))
                 }
-                aria-label="Remove offset"
+                aria-label={t("settings.removeOffset")}
               >
                 <X className="h-4 w-4" />
               </Button>
@@ -197,14 +205,14 @@ function TypeCard({
             }
           >
             <Plus className="h-4 w-4" />
-            Add offset
+            {t("settings.addOffset")}
           </Button>
         )}
       </div>
 
       <div className="mt-4 space-y-2">
         <Label className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-          Channels
+          {t("settings.channels")}
         </Label>
         <div className="flex flex-wrap gap-1.5">
           {ALL_CHANNELS.map((channel) => {
@@ -222,7 +230,7 @@ function TypeCard({
                     : "border-white/[0.08] bg-white/[0.03] text-muted-foreground hover:text-foreground",
                 )}
               >
-                {CHANNEL_LABELS[channel]}
+                {t(CHANNEL_KEYS[channel])}
               </button>
             );
           })}
@@ -237,7 +245,7 @@ function TypeCard({
             disabled={mutation.isPending}
             className="border-0 bg-gradient-to-b from-[#F8F8F8] to-[#CFCFCF] text-[#1a1c20] shadow-[0_8px_20px_rgba(0,0,0,0.22)] hover:from-white hover:to-[#d8d8d8]"
           >
-            {mutation.isPending ? "Saving…" : "Save"}
+            {mutation.isPending ? t("settings.saving") : t("settings.save")}
           </Button>
         </div>
       )}
@@ -246,6 +254,7 @@ function TypeCard({
 }
 
 export function ReminderDefaultsSettings() {
+  const { t } = useLocale();
   const { role } = useAuth();
   const canEdit = role === "super_admin" || role === "admin";
   const fetchDefaults = useServerFn(getReminderDefaults);
@@ -257,13 +266,13 @@ export function ReminderDefaultsSettings() {
 
   return (
     <SettingsSection
-      eyebrow="Delivery"
-      title="Event reminders"
-      description="Configure default reminder offsets and channels per event type. New events inherit these and can be adjusted individually."
+      eyebrow={t("settings.delivery")}
+      title={t("settings.eventReminders")}
+      description={t("settings.eventRemindersDescription")}
       bare
     >
       {isLoading && (
-        <p className="text-sm text-muted-foreground">Loading defaults…</p>
+        <p className="text-sm text-muted-foreground">{t("settings.loadingDefaults")}</p>
       )}
 
       <div className="grid gap-4 lg:grid-cols-2">

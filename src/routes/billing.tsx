@@ -19,6 +19,8 @@ import {
 } from "@/components/ui/table";
 import { TableSkeleton } from "@/components/loading-skeletons";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag, type TranslationKey } from "@/i18n";
 
 export const Route = createFileRoute("/billing")({
   head: () => ({
@@ -30,30 +32,41 @@ export const Route = createFileRoute("/billing")({
   component: BillingPage,
 });
 
-const STATUS_LABELS: Record<string, string> = {
-  draft: "Draft",
-  sent: "Sent",
-  partially_paid: "Partially paid",
-  paid: "Paid",
-  overdue: "Overdue",
-  void: "Void",
+const STATUS_LABELS: Record<string, TranslationKey> = {
+  draft: "billing.status.draft",
+  sent: "billing.status.sent",
+  partially_paid: "billing.status.partiallyPaid",
+  paid: "billing.status.paid",
+  overdue: "billing.status.overdue",
+  void: "billing.status.void",
 };
 
-const STATUS_OPTIONS = [
-  { value: "all", label: "All statuses" },
-  { value: "draft", label: "Draft" },
-  { value: "sent", label: "Sent" },
-  { value: "partially_paid", label: "Partially paid" },
-  { value: "paid", label: "Paid" },
-  { value: "overdue", label: "Overdue" },
-  { value: "void", label: "Void" },
+const STATUS_OPTION_KEYS: { value: string; key: TranslationKey }[] = [
+  { value: "all", key: "billing.status.all" },
+  { value: "draft", key: "billing.status.draft" },
+  { value: "sent", key: "billing.status.sent" },
+  { value: "partially_paid", key: "billing.status.partiallyPaid" },
+  { value: "paid", key: "billing.status.paid" },
+  { value: "overdue", key: "billing.status.overdue" },
+  { value: "void", key: "billing.status.void" },
 ];
 
-function money(n: number | null | undefined) {
-  return (n ?? 0).toLocaleString(undefined, { style: "currency", currency: "USD" });
+function money(n: number | null | undefined, locale: string) {
+  return (n ?? 0).toLocaleString(locale, { style: "currency", currency: "USD" });
+}
+
+function formatDate(value: string, locale: string) {
+  if (!value) return "—";
+  return new Date(`${value}T00:00:00`).toLocaleDateString(locale, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
 }
 
 function BillingPage() {
+  const { t, locale } = useLocale();
+  const tag = localeTag[locale];
   const { role } = useAuth();
   const fetchInvoices = useServerFn(listInvoices);
   const [statusFilter, setStatusFilter] = useState("all");
@@ -83,9 +96,9 @@ function BillingPage() {
   if (!isAdmin) {
     return (
       <main className="dashboard-shell px-3 py-4 sm:px-5 sm:py-6 md:px-7 lg:px-8 xl:px-10">
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground">Billing</h2>
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">{t("billing.title")}</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          You do not have permission to view this page.
+          {t("billing.permission")}
         </p>
       </main>
     );
@@ -97,35 +110,35 @@ function BillingPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-              Firm
+              {t("nav.group.firm")}
             </p>
             <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">
-              Billing
+              {t("billing.title")}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Every invoice across the firm's matters
+              {t("billing.subtitle")}
             </p>
           </div>
         </div>
 
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Card className="p-4">
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Outstanding</p>
-            <p className="mt-1 text-lg font-semibold text-priority-high">{money(totals.outstanding)}</p>
+            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{t("billing.outstanding")}</p>
+            <p className="mt-1 text-lg font-semibold text-priority-high">{money(totals.outstanding, tag)}</p>
           </Card>
           <Card className="p-4">
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Paid</p>
-            <p className="mt-1 text-lg font-semibold text-foreground">{money(totals.paid)}</p>
+            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{t("billing.paid")}</p>
+            <p className="mt-1 text-lg font-semibold text-foreground">{money(totals.paid, tag)}</p>
           </Card>
         </section>
 
         <Card className="border-white/[0.08] bg-[rgba(18,18,20,0.72)] p-3 sm:p-4">
           <PremiumSelect
-            aria-label="Filter by status"
+            aria-label={t("billing.filter.status")}
             value={statusFilter}
             onChange={setStatusFilter}
-            options={STATUS_OPTIONS}
-            emptyLabel="All statuses"
+            options={STATUS_OPTION_KEYS.map(({ value, key }) => ({ value, label: t(key) }))}
+            emptyLabel={t("billing.status.all")}
             className="h-10 lg:w-48"
           />
         </Card>
@@ -133,10 +146,10 @@ function BillingPage() {
         {isLoading ? (
           <TableSkeleton rows={7} cols={6} />
         ) : error ? (
-          <p className="py-10 text-center text-sm text-destructive">Could not load invoices.</p>
+          <p className="py-10 text-center text-sm text-destructive">{t("billing.loadError")}</p>
         ) : rows.length === 0 ? (
           <Card className="border-white/[0.08] bg-[rgba(18,18,20,0.72)] px-6 py-14 text-center">
-            <p className="text-sm font-medium text-foreground">No invoices found</p>
+            <p className="text-sm font-medium text-foreground">{t("billing.empty")}</p>
           </Card>
         ) : (
           <Card className="relative overflow-hidden border-white/[0.08] bg-[rgba(18,18,20,0.78)] p-0">
@@ -144,13 +157,13 @@ function BillingPage() {
               <Table>
                 <TableHeader>
                   <TableRow className="border-white/[0.06] hover:bg-transparent">
-                    <TableHead>Number</TableHead>
-                    <TableHead>Matter</TableHead>
-                    <TableHead>Client</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Due</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
-                    <TableHead className="text-right">Balance</TableHead>
+                    <TableHead>{t("billing.column.number")}</TableHead>
+                    <TableHead>{t("billing.column.matter")}</TableHead>
+                    <TableHead>{t("billing.column.client")}</TableHead>
+                    <TableHead>{t("billing.column.status")}</TableHead>
+                    <TableHead>{t("billing.column.due")}</TableHead>
+                    <TableHead className="text-end">{t("billing.column.total")}</TableHead>
+                    <TableHead className="text-end">{t("billing.column.balance")}</TableHead>
                     <TableHead />
                   </TableRow>
                 </TableHeader>
@@ -171,13 +184,13 @@ function BillingPage() {
                                 : "bg-white/[0.06] text-muted-foreground",
                           )}
                         >
-                          {STATUS_LABELS[inv.status] ?? inv.status}
+                          {STATUS_LABELS[inv.status] ? t(STATUS_LABELS[inv.status]) : inv.status}
                         </Pill>
                       </TableCell>
-                      <TableCell className="text-muted-foreground">{inv.due_date ?? "—"}</TableCell>
-                      <TableCell className="text-right tabular-nums">{money(inv.total)}</TableCell>
-                      <TableCell className="text-right tabular-nums text-muted-foreground">
-                        {money(inv.total - inv.amount_paid)}
+                      <TableCell className="text-muted-foreground">{inv.due_date ? formatDate(inv.due_date, tag) : "—"}</TableCell>
+                      <TableCell className="text-end tabular-nums">{money(inv.total, tag)}</TableCell>
+                      <TableCell className="text-end tabular-nums text-muted-foreground">
+                        {money(inv.total - inv.amount_paid, tag)}
                       </TableCell>
                       <TableCell className="pr-5">
                         <Link

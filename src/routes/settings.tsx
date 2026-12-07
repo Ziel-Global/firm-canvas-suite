@@ -8,6 +8,7 @@ import { MorningDigestPreview } from "@/components/morning-digest-preview";
 import { WorkflowTemplatesSettings } from "@/components/workflow-templates-settings";
 import { DelegationSettings } from "@/components/delegation-settings";
 import { DocumentTemplatesSettings } from "@/components/document-templates-settings";
+import { useLocale } from "@/contexts/locale-context";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/settings")({
 });
 
 function SettingsPage() {
+  const { t } = useLocale();
   const { role } = useAuth();
   const isSuperAdmin = role === "super_admin";
 
@@ -34,15 +36,14 @@ function SettingsPage() {
             <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1">
               <SlidersHorizontal className="size-3 text-muted-foreground" />
               <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                Firm · Configuration
+                {t("settings.eyebrow")}
               </span>
             </div>
             <h1 className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-[2rem]">
-              Settings
+              {t("nav.settings")}
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Firm policy, approvals, templates, workflows, and delivery defaults
-              that shape day-to-day operations.
+              {t("settings.subtitle")}
             </p>
           </div>
         </div>

@@ -2,6 +2,8 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { useLocale } from "@/contexts/locale-context";
+import type { TranslationKey } from "@/i18n";
 
 import { recordPayment } from "@/lib/payments.functions";
 import { Button } from "@/components/ui/button";
@@ -24,12 +26,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-const METHOD_LABELS: Record<string, string> = {
-  check: "Check",
-  wire: "Wire transfer",
-  cash: "Cash",
-  card_offline: "Card (processed outside the app)",
-  other: "Other",
+const METHOD_LABELS: Record<string, TranslationKey> = {
+  check: "billing.payment.method.check",
+  wire: "billing.payment.method.wire",
+  cash: "billing.payment.method.cash",
+  card_offline: "billing.payment.method.card",
+  other: "billing.payment.method.other",
 };
 
 interface RecordPaymentSheetProps {
@@ -47,6 +49,7 @@ export function RecordPaymentSheet({
   balanceDue,
   onRecorded,
 }: RecordPaymentSheetProps) {
+  const { t } = useLocale();
   const queryClient = useQueryClient();
   const record = useServerFn(recordPayment);
 
@@ -65,7 +68,7 @@ export function RecordPaymentSheet({
     mutationFn: () =>
       record({ data: { invoiceId, amount: Number(amount), method, paidAt, note: note.trim() || undefined } }),
     onSuccess: () => {
-      toast.success("Payment recorded");
+      toast.success(t("billing.payment.toastRecorded"));
       queryClient.invalidateQueries({ queryKey: ["invoice-payments", invoiceId] });
       queryClient.invalidateQueries({ queryKey: ["invoice-detail", invoiceId] });
       onRecorded?.();
@@ -79,7 +82,7 @@ export function RecordPaymentSheet({
     e.preventDefault();
     const n = Number(amount);
     if (!Number.isFinite(n) || n <= 0) {
-      toast.error("Enter a valid amount.");
+      toast.error(t("billing.payment.validAmount"));
       return;
     }
     mutation.mutate();
@@ -95,16 +98,16 @@ export function RecordPaymentSheet({
     >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Record payment</DialogTitle>
+          <DialogTitle>{t("billing.payment.title")}</DialogTitle>
           <DialogDescription>
-            Log a payment received outside the app. This updates the invoice balance immediately.
+            {t("billing.payment.description")}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label htmlFor="payment-amount">Amount *</Label>
+              <Label htmlFor="payment-amount">{t("billing.payment.amount")} *</Label>
               <Input
                 id="payment-amount"
                 type="number"
@@ -115,7 +118,7 @@ export function RecordPaymentSheet({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="payment-date">Date</Label>
+              <Label htmlFor="payment-date">{t("billing.payment.date")}</Label>
               <Input
                 id="payment-date"
                 type="date"
@@ -126,15 +129,15 @@ export function RecordPaymentSheet({
           </div>
 
           <div className="space-y-2">
-            <Label>Method</Label>
+            <Label>{t("billing.payment.method")}</Label>
             <Select value={method} onValueChange={setMethod}>
               <SelectTrigger className="border-border bg-surface">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {Object.entries(METHOD_LABELS).map(([value, label]) => (
+                {Object.entries(METHOD_LABELS).map(([value, labelKey]) => (
                   <SelectItem key={value} value={value}>
-                    {label}
+                    {t(labelKey)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -142,13 +145,13 @@ export function RecordPaymentSheet({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="payment-note">Note (optional)</Label>
+            <Label htmlFor="payment-note">{t("billing.payment.note")}</Label>
             <Textarea
               id="payment-note"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               rows={2}
-              placeholder="e.g. Check #1042"
+              placeholder={t("billing.payment.notePlaceholder")}
             />
           </div>
 
@@ -160,10 +163,10 @@ export function RecordPaymentSheet({
               onClick={() => onOpenChange(false)}
               disabled={mutation.isPending}
             >
-              Cancel
+              {t("billing.payment.cancel")}
             </Button>
             <Button type="submit" disabled={mutation.isPending}>
-              {mutation.isPending ? "Saving…" : "Record payment"}
+              {mutation.isPending ? t("billing.payment.saving") : t("billing.payment.submit")}
             </Button>
           </DialogFooter>
         </form>

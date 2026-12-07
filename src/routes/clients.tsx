@@ -323,7 +323,7 @@ function ClientsPage() {
                       </div>
                     </div>
 
-                    <ChevronRight className="mt-2 size-4 shrink-0 text-muted-foreground/60 transition-colors group-hover:text-foreground sm:mt-0" />
+                    <ChevronRight className="mt-2 size-4 shrink-0 text-muted-foreground/60 transition-colors group-hover:text-foreground sm:mt-0 rtl:rotate-180" />
                   </Link>
                 </li>
               ))}

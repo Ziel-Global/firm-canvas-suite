@@ -17,6 +17,7 @@ import {
   type ReminderUnit,
 } from "@/lib/reminder-utils";
 import { useAuth } from "@/contexts/auth-context";
+import { useLocale } from "@/contexts/locale-context";
 import { SettingsSection } from "@/components/settings-section";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,6 +60,7 @@ function draftToOffsets(draft: OffsetDraft[]): number[] {
 }
 
 export function FirmSettingsPanel() {
+  const { t } = useLocale();
   const { role } = useAuth();
   const queryClient = useQueryClient();
   const load = useServerFn(getFirmSettings);
@@ -94,7 +96,7 @@ export function FirmSettingsPanel() {
 
   const mutation = useMutation({
     mutationFn: async () => {
-      if (!draft) throw new Error("Nothing to save.");
+      if (!draft) throw new Error(t("settings.nothingToSave"));
       return save({
         data: {
           retention_days: draft.retention_days,
@@ -112,24 +114,24 @@ export function FirmSettingsPanel() {
       queryClient.invalidateQueries({ queryKey: ["reminder-defaults-settings"] });
       queryClient.invalidateQueries({ queryKey: ["morning-digest"] });
       notifySessionTimeoutChanged(next.session_timeout_minutes);
-      toast.success("Firm settings saved");
+      toast.success(t("settings.toast.saved"));
       setDraft(next);
       setOffsetDraft(offsetsToDraft(next.reminder_offsets));
     },
     onError: (err) => {
-      toast.error(err instanceof Error ? err.message : "Failed to save settings");
+      toast.error(err instanceof Error ? err.message : t("settings.toast.saveError"));
     },
   });
 
   if (role !== "super_admin") {
     return (
       <SettingsSection
-        eyebrow="Firm policy"
-        title="Firm settings"
-        description="Retention, session security, reminders, and digest delivery."
+        eyebrow={t("settings.firmPolicy")}
+        title={t("settings.firmSettings")}
+        description={t("settings.firmSettingsSummary")}
       >
         <div className="px-5 py-10 text-center text-sm text-muted-foreground">
-          Firm settings are available to the Super Admin only.
+          {t("settings.superAdminOnly")}
         </div>
       </SettingsSection>
     );
@@ -138,12 +140,12 @@ export function FirmSettingsPanel() {
   if (isLoading || !draft) {
     return (
       <SettingsSection
-        eyebrow="Firm policy"
-        title="Firm settings"
-        description="Retention, session security, reminders, and digest delivery."
+        eyebrow={t("settings.firmPolicy")}
+        title={t("settings.firmSettings")}
+        description={t("settings.firmSettingsSummary")}
       >
         <div className="px-5 py-10">
-          <PremiumLoaderPanel label="Loading firm settings…" />
+          <PremiumLoaderPanel label={t("settings.loadingFirmSettings")} />
         </div>
       </SettingsSection>
     );
@@ -152,12 +154,12 @@ export function FirmSettingsPanel() {
   if (error) {
     return (
       <SettingsSection
-        eyebrow="Firm policy"
-        title="Firm settings"
-        description="Retention, session security, reminders, and digest delivery."
+        eyebrow={t("settings.firmPolicy")}
+        title={t("settings.firmSettings")}
+        description={t("settings.firmSettingsSummary")}
       >
         <div className="px-5 py-8 text-sm text-priority-high">
-          {error instanceof Error ? error.message : "Unable to load settings."}
+          {error instanceof Error ? error.message : t("settings.loadError")}
         </div>
       </SettingsSection>
     );
@@ -165,9 +167,9 @@ export function FirmSettingsPanel() {
 
   return (
     <SettingsSection
-      eyebrow="Firm policy"
-      title="Firm settings"
-      description="These values are stored in firm_settings and read live by session, login lockout, matter retention, reminders, and the morning digest."
+      eyebrow={t("settings.firmPolicy")}
+      title={t("settings.firmSettings")}
+      description={t("settings.firmSettingsDescription")}
       action={
         <Button
           type="button"
@@ -176,14 +178,14 @@ export function FirmSettingsPanel() {
           className="h-9 gap-1.5 border-0 bg-gradient-to-b from-[#F8F8F8] to-[#CFCFCF] text-[#1a1c20] hover:from-white hover:to-[#d8d8d8]"
         >
           <Save className="size-3.5" />
-          {mutation.isPending ? "Saving…" : "Save changes"}
+          {mutation.isPending ? t("settings.saving") : t("settings.saveChanges")}
         </Button>
       }
     >
       <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-2">
         <Field
-          label="Document retention (closed matters)"
-          hint="Days after close before documents become eligible for purge. Default 2555 (~7 years)."
+          label={t("settings.retentionLabel")}
+          hint={t("settings.retentionHint")}
         >
           <Input
             type="number"
@@ -206,8 +208,8 @@ export function FirmSettingsPanel() {
         </Field>
 
         <Field
-          label="Session inactivity timeout"
-          hint="Minutes of idle time before automatic sign-out. Takes effect immediately for the current session."
+          label={t("settings.sessionTimeoutLabel")}
+          hint={t("settings.sessionTimeoutHint")}
         >
           <Input
             type="number"
@@ -231,8 +233,8 @@ export function FirmSettingsPanel() {
         </Field>
 
         <Field
-          label="Morning digest time"
-          hint="24-hour local firm time (HH:MM) when the Super Admin digest is sent."
+          label={t("settings.digestTimeLabel")}
+          hint={t("settings.digestTimeHint")}
         >
           <Input
             type="time"
@@ -247,8 +249,8 @@ export function FirmSettingsPanel() {
         </Field>
 
         <Field
-          label="Failed-login lockout threshold"
-          hint="Consecutive failed attempts before the account is locked."
+          label={t("settings.failedLoginsLabel")}
+          hint={t("settings.failedLoginsHint")}
         >
           <Input
             type="number"
@@ -272,8 +274,8 @@ export function FirmSettingsPanel() {
         </Field>
 
         <Field
-          label="Lockout duration"
-          hint="Minutes an account stays locked after hitting the failure threshold."
+          label={t("settings.lockoutDurationLabel")}
+          hint={t("settings.lockoutDurationHint")}
         >
           <Input
             type="number"
@@ -299,11 +301,10 @@ export function FirmSettingsPanel() {
         <div className="space-y-3 lg:col-span-2">
           <div>
             <Label className="text-sm font-medium text-foreground">
-              Reminder offset defaults
+              {t("settings.reminderOffsetDefaults")}
             </Label>
             <p className="mt-1 text-xs text-muted-foreground">
-              Applied to new events (and synced into per-type reminder defaults).
-              Offsets are minutes before the event.
+              {t("settings.reminderOffsetHint")}
             </p>
           </div>
 
@@ -337,21 +338,21 @@ export function FirmSettingsPanel() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="minutes">Minutes</SelectItem>
-                    <SelectItem value="hours">Hours</SelectItem>
-                    <SelectItem value="days">Days</SelectItem>
+                    <SelectItem value="minutes">{t("settings.minutes")}</SelectItem>
+                    <SelectItem value="hours">{t("settings.hours")}</SelectItem>
+                    <SelectItem value="days">{t("settings.days")}</SelectItem>
                   </SelectContent>
                 </Select>
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="ml-auto h-9 w-9 p-0 text-muted-foreground"
+                  className="ms-auto h-9 w-9 p-0 text-muted-foreground"
                   onClick={() =>
                     setOffsetDraft((rows) => rows.filter((r) => r.id !== row.id))
                   }
                   disabled={offsetDraft.length <= 1}
-                  aria-label="Remove offset"
+                  aria-label={t("settings.removeOffset")}
                 >
                   <X className="size-4" />
                 </Button>
@@ -372,7 +373,7 @@ export function FirmSettingsPanel() {
             }
           >
             <Plus className="size-3.5" />
-            Add offset
+            {t("settings.addOffset")}
           </Button>
         </div>
       </div>

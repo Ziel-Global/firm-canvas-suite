@@ -5,6 +5,8 @@ import { FileText, Pencil, Loader2, X, Check } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/contexts/auth-context";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag } from "@/i18n";
 import {
   getTemplates,
   updateTemplate,
@@ -20,6 +22,8 @@ const fieldClass =
   "h-10 border-white/[0.08] bg-[#17191D] focus-visible:ring-white/10";
 
 export function DocumentTemplatesSettings() {
+  const { t, locale } = useLocale();
+  const tag = localeTag[locale];
   const { role } = useAuth();
   const isAdmin = role === "super_admin" || role === "admin";
   const fetchTemplates = useServerFn(getTemplates);
@@ -63,7 +67,7 @@ export function DocumentTemplatesSettings() {
     try {
       parsedSchema = JSON.parse(editForm.fields_schema);
     } catch {
-      toast.error("Fields Schema must be valid JSON.");
+      toast.error(t("settings.toast.invalidJson"));
       return;
     }
 
@@ -78,12 +82,12 @@ export function DocumentTemplatesSettings() {
           fields_schema: parsedSchema,
         },
       });
-      toast.success("Template updated successfully");
+      toast.success(t("settings.toast.templateUpdated"));
       queryClient.invalidateQueries({ queryKey: ["document-templates"] });
       setEditingTemplate(null);
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Failed to update template",
+        err instanceof Error ? err.message : t("settings.toast.templateError"),
       );
     } finally {
       setIsSaving(false);
@@ -92,9 +96,9 @@ export function DocumentTemplatesSettings() {
 
   return (
     <SettingsSection
-      eyebrow="Library"
-      title="Document templates"
-      description="Standardized firm templates for client letters, memos, and court applications."
+      eyebrow={t("settings.library")}
+      title={t("settings.documentTemplates")}
+      description={t("settings.documentTemplatesDescription")}
       bare={Boolean(editingTemplate)}
     >
       {editingTemplate ? (
@@ -106,7 +110,7 @@ export function DocumentTemplatesSettings() {
           <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] pb-4">
             <div>
               <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                Editing
+                {t("settings.editing")}
               </p>
               <h3 className="mt-1 text-base font-semibold tracking-tight text-foreground">
                 {editingTemplate.name}
@@ -116,6 +120,7 @@ export function DocumentTemplatesSettings() {
               variant="ghost"
               size="icon"
               onClick={() => setEditingTemplate(null)}
+              aria-label={t("settings.closeEditor")}
               className="border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.06]"
             >
               <X className="size-4" />
@@ -125,7 +130,7 @@ export function DocumentTemplatesSettings() {
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                Template name
+                {t("settings.templateName")}
               </label>
               <Input
                 className={fieldClass}
@@ -138,7 +143,7 @@ export function DocumentTemplatesSettings() {
             </div>
             <div className="space-y-1.5">
               <label className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                Document type
+                {t("settings.documentType")}
               </label>
               <Input
                 className={fieldClass}
@@ -154,7 +159,7 @@ export function DocumentTemplatesSettings() {
           <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div className="flex flex-col space-y-1.5">
               <label className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                Template body
+                {t("settings.templateBody")}
               </label>
               <Textarea
                 className="min-h-[300px] flex-1 border-white/[0.08] bg-[#17191D] font-mono text-sm focus-visible:ring-white/10"
@@ -167,7 +172,7 @@ export function DocumentTemplatesSettings() {
             </div>
             <div className="flex flex-col space-y-1.5">
               <label className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                Fields schema (JSON)
+                {t("settings.fieldsSchema")}
               </label>
               <Textarea
                 className="min-h-[300px] flex-1 border-white/[0.08] bg-[#141518] font-mono text-sm focus-visible:ring-white/10"
@@ -187,7 +192,7 @@ export function DocumentTemplatesSettings() {
                 onClick={() => setEditingTemplate(null)}
                 className="border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.06]"
               >
-                Cancel
+                {t("settings.cancel")}
               </Button>
               <Button
                 onClick={handleSave}
@@ -199,14 +204,14 @@ export function DocumentTemplatesSettings() {
                 ) : (
                   <Check className="size-4" />
                 )}
-                Save template
+                {t("settings.saveTemplate")}
               </Button>
             </div>
           )}
         </Card>
       ) : isLoading ? (
         <div className="px-5 py-14 text-center text-sm text-muted-foreground">
-          Loading templates…
+          {t("settings.loadingTemplates")}
         </div>
       ) : templates && templates.length > 0 ? (
         <ul className="divide-y divide-white/[0.06]">
@@ -228,12 +233,11 @@ export function DocumentTemplatesSettings() {
                   </span>
                 </div>
                 <p className="mt-1 text-xs tabular-nums text-muted-foreground">
-                  Updated{" "}
-                  {new Date(tpl.updated_at).toLocaleDateString(undefined, {
+                  {t("settings.updatedDate", { date: new Date(tpl.updated_at).toLocaleDateString(tag, {
                     year: "numeric",
                     month: "short",
                     day: "numeric",
-                  })}
+                  }) })}
                 </p>
               </div>
               {isAdmin ? (
@@ -242,6 +246,7 @@ export function DocumentTemplatesSettings() {
                   size="sm"
                   className="h-8 border border-white/[0.08] bg-white/[0.03] px-2.5 text-muted-foreground hover:bg-white/[0.06] hover:text-foreground"
                   onClick={() => handleEditClick(tpl)}
+                  aria-label={t("settings.editTemplate")}
                 >
                   <Pencil className="size-3.5" />
                 </Button>
@@ -259,10 +264,10 @@ export function DocumentTemplatesSettings() {
             <FileText className="size-5" />
           </div>
           <p className="relative mt-4 text-sm font-medium text-foreground">
-            No document templates
+            {t("settings.noDocumentTemplates")}
           </p>
           <p className="relative mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-            Firm letter and memo templates will appear here once added.
+            {t("settings.documentTemplatesEmptyHelp")}
           </p>
         </div>
       )}
