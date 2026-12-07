@@ -33,6 +33,8 @@ import {
 import { cn } from "@/lib/utils";
 import { CalendarSkeleton } from "@/components/loading-skeletons";
 import { useAuth } from "@/contexts/auth-context";
+import { useLocale } from "@/contexts/locale-context";
+import { ar as arabicDateFns } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { NewEventSheet } from "@/components/new-event-sheet";
@@ -72,6 +74,10 @@ function typeStyle(type: string | null) {
   return TYPE_STYLES[type ?? "meeting"] ?? "bg-white/[0.04] border-l-white/30";
 }
 
+function formatCalendarDate(date: Date, pattern: string, isArabic: boolean) {
+  return format(date, pattern, isArabic ? { locale: arabicDateFns } : undefined);
+}
+
 function rangeFor(view: ViewMode, anchor: Date) {
   if (view === "day") return { from: startOfDay(anchor), to: endOfDay(anchor) };
   if (view === "week")
@@ -86,6 +92,8 @@ function rangeFor(view: ViewMode, anchor: Date) {
 }
 
 function CalendarPage() {
+  const { t, locale } = useLocale();
+  const isArabic = locale === "ar";
   const fetchEvents = useServerFn(listCalendarEvents);
   const { role } = useAuth();
   const isSuperAdmin = role === "super_admin";
@@ -131,10 +139,10 @@ function CalendarPage() {
 
   const heading =
     view === "month"
-      ? format(anchor, "MMMM yyyy")
+      ? formatCalendarDate(anchor, "MMMM yyyy", isArabic)
       : view === "week"
-        ? `${format(range.from, "MMM d")} – ${format(range.to, "MMM d, yyyy")}`
-        : format(anchor, "EEEE, MMMM d, yyyy");
+        ? `${formatCalendarDate(range.from, "MMM d", isArabic)} – ${formatCalendarDate(range.to, "MMM d, yyyy", isArabic)}`
+        : formatCalendarDate(anchor, "EEEE, MMMM d, yyyy", isArabic);
 
   const privateCount = useMemo(
     () => allEvents.filter((e) => e.is_private).length,
@@ -148,13 +156,13 @@ function CalendarPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-              Workspace
+              {t("shell.workspace")}
             </p>
             <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">
-              Calendar
+              {t("calendar.title")}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Hearings, deadlines, and firm commitments
+              {t("calendar.subtitle")}
             </p>
           </div>
 
@@ -176,7 +184,7 @@ function CalendarPage() {
                 ) : (
                   <EyeOff className="size-3.5" />
                 )}
-                Private layer
+                {t("calendar.privateLayer")}
                 {privateCount > 0 && (
                   <span className="rounded-md bg-white/[0.08] px-1.5 py-0.5 text-[10px] tabular-nums">
                     {privateCount}
@@ -189,7 +197,7 @@ function CalendarPage() {
               className="gap-1.5 border-0 bg-gradient-to-b from-[#F8F8F8] to-[#CFCFCF] text-[#1a1c20] shadow-[0_8px_20px_rgba(0,0,0,0.22)] hover:from-white hover:to-[#d8d8d8]"
             >
               <Plus className="size-4" />
-              New event
+              {t("calendar.newEvent")}
             </Button>
           </div>
         </div>
@@ -212,7 +220,7 @@ function CalendarPage() {
                 onClick={() => setAnchor(new Date())}
                 className="h-9 border border-white/[0.08] bg-white/[0.03] px-3 hover:bg-white/[0.06]"
               >
-                Today
+                {t("calendar.today")}
               </Button>
               <Button
                 variant="ghost"
@@ -240,7 +248,7 @@ function CalendarPage() {
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  {v}
+                  {t(`calendar.view.${v}`)}
                 </button>
               ))}
             </div>
@@ -275,8 +283,10 @@ function CalendarPage() {
   );
 }
 
-function eventTime(e: CalendarEvent) {
-  return e.starts_at ? format(new Date(e.starts_at), "h:mm a") : "";
+function eventTime(e: CalendarEvent, isArabic: boolean) {
+  return e.starts_at
+    ? formatCalendarDate(new Date(e.starts_at), "h:mm a", isArabic)
+    : "";
 }
 
 function DayView({
@@ -288,6 +298,8 @@ function DayView({
   events: CalendarEvent[];
   onSelect: (event: CalendarEvent) => void;
 }) {
+  const { locale } = useLocale();
+  const isArabic = locale === "ar";
   const dayEvents = events.filter(
     (e) => e.starts_at && isSameDay(new Date(e.starts_at), anchor),
   );
@@ -303,10 +315,10 @@ function DayView({
             key={hour}
             className="grid grid-cols-[4.5rem_1fr] border-b border-white/[0.06] last:border-b-0"
           >
-            <div className="px-3 py-3.5 text-right text-[11px] tabular-nums text-muted-foreground">
-              {format(new Date().setHours(hour, 0, 0, 0), "h a")}
+            <div className="px-3 py-3.5 text-end text-[11px] tabular-nums text-muted-foreground">
+              {formatCalendarDate(new Date(new Date().setHours(hour, 0, 0, 0)), "h a", isArabic)}
             </div>
-            <div className="min-h-[3.25rem] space-y-2 border-l border-white/[0.06] p-2">
+            <div className="min-h-[3.25rem] space-y-2 border-s border-white/[0.06] p-2">
               {slotEvents.map((e) => (
                 <EventBlock key={e.id} event={e} detailed onSelect={onSelect} />
               ))}
@@ -327,6 +339,8 @@ function WeekView({
   events: CalendarEvent[];
   onSelect: (event: CalendarEvent) => void;
 }) {
+  const { t, locale } = useLocale();
+  const isArabic = locale === "ar";
   const days = Array.from({ length: 7 }, (_, i) => addDays(range.from, i));
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-7">
@@ -345,7 +359,7 @@ function WeekView({
           >
             <div className="mb-3 flex items-center justify-between px-1">
               <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                {format(day, "EEE")}
+                {formatCalendarDate(day, "EEE", isArabic)}
               </span>
               <span
                 className={cn(
@@ -355,13 +369,13 @@ function WeekView({
                     : "text-foreground",
                 )}
               >
-                {format(day, "d")}
+                {formatCalendarDate(day, "d", isArabic)}
               </span>
             </div>
             <div className="space-y-1.5">
               {dayEvents.length === 0 ? (
                 <p className="px-1 py-6 text-center text-[11px] text-muted-foreground/50">
-                  No events
+                  {t("calendar.noEvents")}
                 </p>
               ) : (
                 dayEvents.map((e) => (
@@ -385,19 +399,21 @@ function MonthView({
   events: CalendarEvent[];
   onSelect: (event: CalendarEvent) => void;
 }) {
+  const { t, locale } = useLocale();
+  const isArabic = locale === "ar";
   const start = startOfWeek(startOfMonth(anchor), { weekStartsOn: 1 });
   const days = Array.from({ length: 42 }, (_, i) => addDays(start, i));
-  const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const weekdays = Array.from({ length: 7 }, (_, i) => addDays(new Date(2026, 0, 5), i));
 
   return (
     <Card className="overflow-hidden border-white/[0.08] bg-[rgba(18,18,20,0.72)] p-0 shadow-[0_16px_40px_-24px_rgba(0,0,0,0.55)]">
       <div className="grid grid-cols-7 border-b border-white/[0.06] bg-white/[0.02]">
         {weekdays.map((d) => (
           <div
-            key={d}
+            key={d.toISOString()}
             className="px-2 py-2.5 text-center text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground"
           >
-            {d}
+            {formatCalendarDate(d, "EEE", isArabic)}
           </div>
         ))}
       </div>
@@ -427,7 +443,7 @@ function MonthView({
                         : "text-muted-foreground/50",
                   )}
                 >
-                  {format(day, "d")}
+                {formatCalendarDate(day, "d", isArabic)}
                 </span>
               </div>
               <div className="space-y-1">
@@ -442,12 +458,12 @@ function MonthView({
                     )}
                     title={e.title ?? ""}
                   >
-                    {eventTime(e)} {e.title}
+                    {eventTime(e, isArabic)} {e.title}
                   </button>
                 ))}
                 {dayEvents.length > 3 && (
                   <p className="px-1 text-[10px] text-muted-foreground">
-                    +{dayEvents.length - 3} more
+                    {t("calendar.moreEvents", { count: dayEvents.length - 3 })}
                   </p>
                 )}
               </div>
@@ -468,7 +484,11 @@ function EventBlock({
   detailed?: boolean;
   onSelect: (event: CalendarEvent) => void;
 }) {
-  const end = event.ends_at ? format(new Date(event.ends_at), "h:mm a") : "";
+  const { locale } = useLocale();
+  const isArabic = locale === "ar";
+  const end = event.ends_at
+    ? formatCalendarDate(new Date(event.ends_at), "h:mm a", isArabic)
+    : "";
   return (
     <button
       type="button"
@@ -485,7 +505,7 @@ function EventBlock({
         <span className="truncate">{event.title}</span>
       </p>
       <p className="text-[11px] tabular-nums text-muted-foreground">
-        {eventTime(event)}
+        {eventTime(event, isArabic)}
         {end && ` – ${end}`}
       </p>
       {detailed && (

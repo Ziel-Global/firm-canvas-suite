@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/contexts/locale-context";
 import type { ReminderChannel } from "@/lib/reminders.functions";
 import {
   ALL_CHANNELS,
@@ -33,6 +34,7 @@ export function ReminderEditor({
   onChange,
   disabled,
 }: ReminderEditorProps) {
+  const { t } = useLocale();
   function update(id: string, patch: Partial<ReminderRule>) {
     onChange(rules.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   }
@@ -52,7 +54,7 @@ export function ReminderEditor({
     <div className="space-y-3">
       {rules.length === 0 && (
         <p className="text-xs text-muted-foreground">
-          No reminders. Add one below.
+          {t("reminders.empty")}
         </p>
       )}
 
@@ -81,12 +83,12 @@ export function ReminderEditor({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="minutes">Minutes</SelectItem>
-                <SelectItem value="hours">Hours</SelectItem>
-                <SelectItem value="days">Days</SelectItem>
+                <SelectItem value="minutes">{t("reminders.minutes")}</SelectItem>
+                <SelectItem value="hours">{t("reminders.hours")}</SelectItem>
+                <SelectItem value="days">{t("reminders.days")}</SelectItem>
               </SelectContent>
             </Select>
-            <span className="text-xs text-muted-foreground">before</span>
+            <span className="text-xs text-muted-foreground">{t("reminders.before")}</span>
             <Button
               type="button"
               variant="ghost"
@@ -94,7 +96,7 @@ export function ReminderEditor({
               className="ml-auto h-8 w-8"
               disabled={disabled}
               onClick={() => remove(rule.id)}
-              aria-label="Remove reminder"
+              aria-label={t("reminders.remove")}
             >
               <X className="h-4 w-4" />
             </Button>
@@ -133,7 +135,7 @@ export function ReminderEditor({
         className="gap-1.5"
       >
         <Plus className="h-4 w-4" />
-        Add reminder
+        {t("reminders.add")}
       </Button>
     </div>
   );

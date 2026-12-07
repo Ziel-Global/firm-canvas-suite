@@ -3,6 +3,8 @@ import { CalendarClock } from "lucide-react";
 import type { TaskRow, TaskStatus } from "@/lib/tasks.functions";
 import { Tag } from "@/components/ui/tag";
 import { AvatarStack } from "@/components/ui/avatar-stack";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag, type TranslationKey } from "@/i18n";
 import {
   Table,
   TableBody,
@@ -12,11 +14,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-const STATUS_LABELS: Record<TaskStatus, string> = {
-  todo: "To Do",
-  in_progress: "In Progress",
-  in_review: "In Review",
-  done: "Done",
+const STATUS_LABELS: Record<TaskStatus, TranslationKey> = {
+  todo: "tasks.status.todo",
+  in_progress: "tasks.status.inProgress",
+  in_review: "tasks.status.inReview",
+  done: "tasks.status.done",
 };
 
 const STATUS_ACCENT: Record<TaskStatus, string> = {
@@ -26,23 +28,23 @@ const STATUS_ACCENT: Record<TaskStatus, string> = {
   done: "bg-status-ontrack",
 };
 
-const PRIORITY_TAG: Record<string, { color: "high" | "medium" | "low"; label: string }> = {
-  high: { color: "high", label: "High" },
-  medium: { color: "medium", label: "Medium" },
-  low: { color: "low", label: "Low" },
+const PRIORITY_TAG: Record<string, { color: "high" | "medium" | "low"; labelKey: TranslationKey }> = {
+  high: { color: "high", labelKey: "tasks.priority.high" },
+  medium: { color: "medium", labelKey: "tasks.priority.medium" },
+  low: { color: "low", labelKey: "tasks.priority.low" },
 };
 
-function shortDate(value: string | null) {
+function shortDate(value: string | null, locale: string) {
   if (!value) return null;
-  return new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return new Date(value).toLocaleDateString(locale, { month: "short", day: "numeric" });
 }
 
-function dateRange(start: string | null, due: string | null) {
-  const s = shortDate(start);
-  const d = shortDate(due);
+function dateRange(start: string | null, due: string | null, locale: string, t: (key: TranslationKey, params?: Record<string, string | number>) => string) {
+  const s = shortDate(start, locale);
+  const d = shortDate(due, locale);
   if (s && d) return `${s} – ${d}`;
-  if (d) return `Due ${d}`;
-  if (s) return `From ${s}`;
+  if (d) return t("tasks.date.due", { date: d });
+  if (s) return t("tasks.date.from", { date: s });
   return null;
 }
 
@@ -66,12 +68,13 @@ export function TaskListView({
   showCase = true,
   onSelect,
 }: TaskListViewProps) {
+  const { t, locale } = useLocale();
   if (!tasks.length) {
     return (
       <div className="rounded-2xl border border-white/[0.08] bg-[rgba(18,18,20,0.72)] px-6 py-14 text-center">
-        <p className="text-sm font-medium text-foreground">No tasks to show</p>
+        <p className="text-sm font-medium text-foreground">{t("tasks.empty.title")}</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Adjust filters or add a new task to get started.
+          {t("tasks.empty.description")}
         </p>
       </div>
     );
@@ -83,31 +86,31 @@ export function TaskListView({
         <TableHeader>
           <TableRow className="border-white/[0.06] hover:bg-transparent">
             <TableHead className="h-11 bg-white/[0.02] text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-              Task
+              {t("tasks.column.task")}
             </TableHead>
             <TableHead className="h-11 bg-white/[0.02] text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-              Status
+              {t("tasks.column.status")}
             </TableHead>
             {showCase ? (
               <TableHead className="h-11 bg-white/[0.02] text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                Matter
+                {t("tasks.column.matter")}
               </TableHead>
             ) : null}
             <TableHead className="h-11 bg-white/[0.02] text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-              Assignee
+              {t("tasks.column.assignee")}
             </TableHead>
             <TableHead className="h-11 bg-white/[0.02] text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-              Priority
+              {t("tasks.column.priority")}
             </TableHead>
             <TableHead className="h-11 bg-white/[0.02] text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-              Dates
+              {t("tasks.column.dates")}
             </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {tasks.map((task) => {
             const priority = task.priority ? PRIORITY_TAG[task.priority] : undefined;
-            const range = dateRange(task.start_date, task.due_date);
+            const range = dateRange(task.start_date, task.due_date, localeTag[locale], t);
             const overdue = isOverdue(task.due_date) && task.status !== "done";
             return (
               <TableRow
@@ -133,7 +136,7 @@ export function TaskListView({
                 <TableCell className="max-w-[280px]">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-medium tracking-tight text-foreground">{task.title}</p>
-                    {task.stage_id ? <Tag color="sand">Stage</Tag> : null}
+                    {task.stage_id ? <Tag color="sand">{t("tasks.stage")}</Tag> : null}
                   </div>
                   {task.description ? (
                     <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
@@ -146,7 +149,7 @@ export function TaskListView({
                     <span
                       className={`inline-block size-2 shrink-0 rounded-full ${STATUS_ACCENT[task.status]}`}
                     />
-                    {STATUS_LABELS[task.status]}
+                    {t(STATUS_LABELS[task.status])}
                   </span>
                 </TableCell>
                 {showCase ? (
@@ -161,11 +164,11 @@ export function TaskListView({
                       <span className="truncate">{task.assignee_name}</span>
                     </span>
                   ) : (
-                    <span className="text-sm text-muted-foreground">Unassigned</span>
+                    <span className="text-sm text-muted-foreground">{t("tasks.unassigned")}</span>
                   )}
                 </TableCell>
                 <TableCell>
-                  {priority ? <Tag color={priority.color}>{priority.label}</Tag> : "—"}
+                  {priority ? <Tag color={priority.color}>{t(priority.labelKey)}</Tag> : "—"}
                 </TableCell>
                 <TableCell>
                   {range ? (

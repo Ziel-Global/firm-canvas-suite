@@ -28,6 +28,8 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { ListSkeleton } from "@/components/loading-skeletons";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag, type TranslationKey } from "@/i18n";
 
 export const Route = createFileRoute("/documents")({
   head: () => ({
@@ -50,20 +52,32 @@ const STAFF_ROLES = [
 const FIELD =
   "h-11 rounded-xl border-white/[0.08] bg-[#14161a] text-sm text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-white/20 focus:ring-0";
 
+const DOCUMENT_TYPE_KEYS: Record<string, TranslationKey> = {
+  PDF: "documents.type.pdf",
+  Word: "documents.type.word",
+  Excel: "documents.type.excel",
+  Image: "documents.type.image",
+};
+
+function documentTypeLabel(type: string, t: (key: TranslationKey) => string) {
+  const key = DOCUMENT_TYPE_KEYS[type];
+  return key ? t(key) : type;
+}
+
 function isUuidTitle(title: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
     title.trim(),
   );
 }
 
-function displayTitle(title: string, docType: string | null) {
-  if (!title?.trim()) return "Untitled document";
+function displayTitle(title: string, docType: string | null, t: (key: TranslationKey) => string) {
+  if (!title?.trim()) return t("documents.title.untitled");
   if (isUuidTitle(title)) {
-    if (docType === "PDF") return "PDF document";
-    if (docType === "Word") return "Word document";
-    if (docType === "Excel") return "Spreadsheet";
-    if (docType === "Image") return "Image file";
-    return "Document";
+    if (docType === "PDF") return t("documents.title.pdf");
+    if (docType === "Word") return t("documents.title.word");
+    if (docType === "Excel") return t("documents.title.spreadsheet");
+    if (docType === "Image") return t("documents.title.image");
+    return t("documents.title.generic");
   }
   return title;
 }
@@ -95,14 +109,14 @@ function statusTone(status: string) {
   return "bg-white/[0.05] text-muted-foreground";
 }
 
-function statusLabel(status: string) {
-  if (status === "in_review") return "In review";
-  if (status === "approved") return "Approved";
-  return "Draft";
+function statusLabel(status: string, t: (key: TranslationKey) => string) {
+  if (status === "in_review") return t("documents.status.inReview");
+  if (status === "approved") return t("documents.status.approved");
+  return t("documents.status.draft");
 }
 
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString(undefined, {
+function formatDate(value: string, locale: string) {
+  return new Date(value).toLocaleDateString(locale, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -110,6 +124,8 @@ function formatDate(value: string) {
 }
 
 function GlobalDocumentsPage() {
+  const { t, locale } = useLocale();
+  const tag = localeTag[locale];
   const { role } = useAuth();
   const searchDocs = useServerFn(searchGlobalDocuments);
   const fetchCases = useServerFn(listCases);
@@ -155,7 +171,7 @@ function GlobalDocumentsPage() {
       });
       window.open(result.url, "_blank", "noopener,noreferrer");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not open document");
+      toast.error(err instanceof Error ? err.message : t("documents.openError"));
     } finally {
       setOpeningId(null);
     }
@@ -172,8 +188,8 @@ function GlobalDocumentsPage() {
     () => [
       {
         value: "",
-        label: "All matters",
-        description: "Every matter you can access",
+        label: t("documents.filter.allMatters"),
+        description: t("documents.filter.allMattersDescription"),
         icon: <Layers className="size-3.5" />,
       },
       ...cases.map((c) => ({
@@ -183,53 +199,53 @@ function GlobalDocumentsPage() {
         icon: <Briefcase className="size-3.5" />,
       })),
     ],
-    [cases],
+    [cases, t],
   );
 
   const typeOptions = useMemo(
     () => [
       {
         value: "",
-        label: "All types",
-        description: "PDF, Word, Excel, Image",
+        label: t("documents.filter.allTypes"),
+        description: t("documents.filter.typeDescription"),
         icon: <Layers className="size-3.5" />,
       },
       {
         value: "PDF",
-        label: "PDF",
-        description: "Portable documents",
+        label: t("documents.type.pdf"),
+        description: t("documents.filter.pdfDescription"),
         icon: <FileText className="size-3.5" />,
       },
       {
         value: "Word",
-        label: "Word",
-        description: "DOCX files",
+        label: t("documents.type.word"),
+        description: t("documents.filter.wordDescription"),
         icon: <FileText className="size-3.5" />,
       },
       {
         value: "Excel",
-        label: "Excel",
-        description: "Spreadsheets",
+        label: t("documents.type.excel"),
+        description: t("documents.filter.excelDescription"),
         icon: <FileSpreadsheet className="size-3.5" />,
       },
       {
         value: "Image",
-        label: "Image",
-        description: "JPG & PNG",
+        label: t("documents.type.image"),
+        description: t("documents.filter.imageDescription"),
         icon: <ImageIcon className="size-3.5" />,
       },
     ],
-    [],
+    [t],
   );
 
   if (!canAccess) {
     return (
       <main className="dashboard-shell px-3 py-4 sm:px-5 sm:py-6 md:px-7 lg:px-8 xl:px-10">
         <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-          Documents
+          {t("documents.title")}
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          You do not have permission to access documents.
+          {t("documents.permissionDenied")}
         </p>
       </main>
     );
@@ -243,26 +259,28 @@ function GlobalDocumentsPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-              Workspace
+              {t("shell.workspace")}
             </p>
             <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">
-              Documents
+              {t("documents.title")}
             </h1>
             <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">
               {isAdmin
-                ? "Click a file to open it. Filter by matter or file type."
-                : "Click a file to open it. Only files from your matters that you can view appear here."}
+                ? t("documents.subtitle.admin")
+                : t("documents.subtitle.staff")}
             </p>
           </div>
           {!isLoading && !error ? (
             <div className="rounded-2xl border border-white/[0.08] bg-[rgba(18,18,20,0.72)] px-4 py-3 text-right shadow-[0_16px_40px_-28px_rgba(0,0,0,0.7)]">
               <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-                Showing
+                {t("documents.showing")}
               </p>
               <p className="mt-0.5 text-lg font-semibold tabular-nums tracking-tight text-foreground">
                 {count}
                 <span className="ml-1.5 text-sm font-normal text-muted-foreground">
-                  {count === 1 ? "file" : "files"}
+                  {count === 1
+                    ? t("documents.countOne")
+                    : t("documents.count", { count })}
                 </span>
               </p>
             </div>
@@ -273,34 +291,34 @@ function GlobalDocumentsPage() {
           <div className="border-b border-white/[0.06] bg-gradient-to-b from-white/[0.03] to-transparent p-3 sm:p-4">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
               <div className="relative min-w-0 flex-1">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Search className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   type="text"
-                  placeholder="Search titles…"
-                  className={cn(FIELD, "pl-10")}
+                  placeholder={t("documents.searchTitles")}
+                  className={cn(FIELD, "ps-10")}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:contents">
                 <PremiumSelect
-                  aria-label="Filter by matter"
+                  aria-label={t("documents.filter.matter")}
                   value={caseId}
                   onChange={setCaseId}
                   options={caseOptions}
-                  emptyLabel="All matters"
+                  emptyLabel={t("documents.filter.allMatters")}
                   leadingIcon={<Briefcase className="size-3.5" />}
                   searchable={cases.length > 6}
-                  searchPlaceholder="Search matters…"
+                  searchPlaceholder={t("documents.filter.searchMatters")}
                   className="lg:w-72"
                   contentClassName="lg:w-80"
                 />
                 <PremiumSelect
-                  aria-label="Filter by type"
+                  aria-label={t("documents.filter.type")}
                   value={type}
                   onChange={setType}
                   options={typeOptions}
-                  emptyLabel="All types"
+                  emptyLabel={t("documents.filter.allTypes")}
                   className="lg:w-44"
                   contentClassName="lg:w-56"
                 />
@@ -308,7 +326,7 @@ function GlobalDocumentsPage() {
             </div>
             {selectedCaseLabel ? (
               <p className="mt-3 text-xs text-muted-foreground">
-                Filtered to{" "}
+                {t("documents.filteredTo")}{" "}
                 <span className="font-medium text-foreground/85">{selectedCaseLabel}</span>
               </p>
             ) : null}
@@ -321,19 +339,19 @@ function GlobalDocumentsPage() {
           ) : error ? (
             <div className="px-6 py-12 text-center">
               <p className="text-sm text-priority-high">
-                Could not load documents: {error.message}
+                {t("documents.loadError", { error: error.message })}
               </p>
             </div>
           ) : documents && documents.length > 0 ? (
             <ul className="divide-y divide-white/[0.05]">
               {documents.map((doc) => {
-                const title = displayTitle(doc.title, doc.doc_type);
+                const title = displayTitle(doc.title, doc.doc_type, t);
                 const caseLine =
                   doc.case_ref && doc.case_title && doc.case_title !== "Unknown Matter"
                     ? `${doc.case_ref} · ${doc.case_title}`
                     : doc.case_title && doc.case_title !== "Unknown Matter"
                       ? doc.case_title
-                      : doc.case_ref ?? "Unlinked matter";
+                    : doc.case_ref ?? t("documents.status.unlinkedMatter");
                 const isOpening = openingId === doc.id;
                 const canOpen = Boolean(doc.case_id);
 
@@ -383,25 +401,25 @@ function GlobalDocumentsPage() {
                               statusTone(doc.approval_status),
                             )}
                           >
-                            {statusLabel(doc.approval_status)}
+                            {statusLabel(doc.approval_status, t)}
                           </span>
                           {doc.is_locked ? (
                             <span className="inline-flex items-center gap-1 rounded-lg bg-status-ontrack/12 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-status-ontrack">
                               <BadgeCheck className="size-3" />
-                              Final
+                              {t("documents.status.final")}
                             </span>
                           ) : null}
                           {doc.is_archived ? (
                             <span className="inline-flex items-center gap-1 rounded-lg bg-white/[0.05] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                               <Archive className="size-3" />
-                              Archived
+                              {t("documents.status.archived")}
                             </span>
                           ) : null}
                         </div>
 
                         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                           {doc.doc_type ? (
-                            <span className="font-medium text-foreground/70">{doc.doc_type}</span>
+                            <span className="font-medium text-foreground/70">{documentTypeLabel(doc.doc_type, t)}</span>
                           ) : null}
                           {doc.case_id ? (
                             <Link
@@ -411,7 +429,7 @@ function GlobalDocumentsPage() {
                               onClick={(e) => e.stopPropagation()}
                               onKeyDown={(e) => e.stopPropagation()}
                               className="inline-flex min-w-0 items-center gap-1.5 truncate hover:text-foreground/85"
-                              title="Open matter documents"
+                              title={t("documents.openMatterDocuments")}
                             >
                               <Briefcase className="size-3 shrink-0 opacity-60" />
                               <span className="truncate">{caseLine}</span>
@@ -427,15 +445,15 @@ function GlobalDocumentsPage() {
                           </span>
                           <span className="hidden sm:inline text-white/15">·</span>
                           <span className="hidden truncate sm:inline">
-                            {doc.uploader_name ?? "Unknown uploader"}
+                            {doc.uploader_name ?? t("documents.unknownUploader")}
                           </span>
                           <span className="hidden sm:inline text-white/15">·</span>
                           <span className="hidden tabular-nums sm:inline">
-                            {formatDate(doc.created_at)}
+                            {formatDate(doc.created_at, tag)}
                           </span>
                         </div>
                         <p className="mt-1 text-[11px] tabular-nums text-muted-foreground sm:hidden">
-                          {doc.uploader_name ?? "Unknown"} · {formatDate(doc.created_at)}
+                          {doc.uploader_name ?? t("documents.unknown")} · {formatDate(doc.created_at, tag)}
                         </p>
                       </div>
 
@@ -455,16 +473,16 @@ function GlobalDocumentsPage() {
                 <FileText className="size-6" />
               </div>
               <h3 className="mt-5 text-base font-semibold tracking-tight text-foreground">
-                No documents match
+                {t("documents.empty.title")}
               </h3>
               <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-                Try another search or matter. Only files you are permitted to view appear here.
+                {t("documents.empty.description")}
               </p>
               <Link
                 to="/cases"
                 className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-foreground/85 underline-offset-4 hover:underline"
               >
-                Browse matters
+                {t("documents.browseMatters")}
                 <ChevronRight className="size-3.5" />
               </Link>
             </div>

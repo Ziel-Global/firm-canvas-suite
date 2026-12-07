@@ -23,6 +23,8 @@ import { CleanupButton } from "@/components/cleanup-button";
 import { Switch } from "@/components/ui/switch";
 import { DarkDatePicker } from "@/components/dark-date-picker";
 import { useAuth } from "@/contexts/auth-context";
+import { useLocale } from "@/contexts/locale-context";
+import type { TranslationKey } from "@/i18n";
 import {
   Select,
   SelectContent,
@@ -43,13 +45,14 @@ const FIELD_CLASS =
   "border-border bg-surface shadow-none focus-visible:ring-1 focus-visible:ring-white/15";
 
 const NO_CASE = "__none__";
-const EVENT_TYPES = [
-  { value: "meeting", label: "Meeting" },
-  { value: "hearing", label: "Court hearing" },
-  { value: "deadline", label: "Deadline" },
-  { value: "call", label: "Call" },
-  { value: "internal", label: "Internal" },
-];
+const EVENT_TYPE_KEYS: Record<string, TranslationKey> = {
+  meeting: "calendar.event.meeting",
+  hearing: "calendar.event.hearing",
+  deadline: "calendar.event.deadline",
+  call: "calendar.event.call",
+  internal: "calendar.event.internal",
+};
+const EVENT_TYPES = Object.keys(EVENT_TYPE_KEYS);
 
 interface NewEventSheetProps {
   open: boolean;
@@ -75,6 +78,7 @@ export function NewEventSheet({
   lockCase,
 }: NewEventSheetProps) {
   const queryClient = useQueryClient();
+  const { t } = useLocale();
   const { role } = useAuth();
   const isSuperAdmin = role === "super_admin";
   const fetchOptions = useServerFn(getCalendarOptions);
@@ -143,12 +147,12 @@ export function NewEventSheet({
     mutationFn: async () => {
       const starts_at = combine(date, startTime);
       const ends_at = combine(date, endTime);
-      if (!title.trim()) throw new Error("Title is required.");
-      if (!starts_at || !ends_at) throw new Error("Pick a date and times.");
+      if (!title.trim()) throw new Error(t("calendar.validation.title"));
+      if (!starts_at || !ends_at) throw new Error(t("calendar.validation.dateTime"));
       if (ends_at <= starts_at)
-        throw new Error("End time must be after the start time.");
+        throw new Error(t("calendar.validation.endAfterStart"));
       if (eventType === "hearing" && caseId === NO_CASE) {
-        throw new Error("Court hearings must be linked to a matter.");
+        throw new Error(t("calendar.validation.hearingMatter"));
       }
       return create({
         data: {
@@ -168,8 +172,8 @@ export function NewEventSheet({
       const isHearing = created.event_type === "hearing";
       toast.success(
         isHearing
-          ? "Hearing created — visible on this matter and in the client portal"
-          : "Event created",
+          ? t("calendar.toast.hearingCreated")
+          : t("calendar.toast.eventCreated"),
       );
       queryClient.invalidateQueries({ queryKey: ["calendar-events"] });
       reset();
@@ -180,8 +184,8 @@ export function NewEventSheet({
 
   const lockedCaseLabel = (() => {
     const match = (cases ?? []).find((c) => c.id === caseId);
-    if (!match) return "This matter";
-    return `${match.case_ref} — ${match.title ?? "Untitled"}`;
+    if (!match) return t("cases.title");
+    return `${match.case_ref} — ${match.title ?? t("calendar.untitled")}`;
   })();
 
   const caseRequiredForHearing = eventType === "hearing";
@@ -190,39 +194,39 @@ export function NewEventSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-md">
         <SheetHeader>
-          <SheetTitle>New event</SheetTitle>
+          <SheetTitle>{t("calendar.newEvent")}</SheetTitle>
           <SheetDescription>
             {lockCase
-              ? "Add a commitment to this matter calendar. Court hearings also appear in the client portal."
-              : "Add a commitment to the firm calendar. Court hearings linked to a matter appear in the client portal."}
+              ? t("calendar.newEventDescription.matter")
+              : t("calendar.newEventDescription.firm")}
           </SheetDescription>
         </SheetHeader>
 
         <div className="flex flex-col gap-4 px-4 py-4">
           <div className="space-y-1.5">
-            <Label htmlFor="event-title">Title</Label>
+            <Label htmlFor="event-title">{t("calendar.field.title")}</Label>
             <Input
               id="event-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Client strategy meeting"
+              placeholder={t("calendar.placeholder.title")}
               className={FIELD_CLASS}
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label>Date</Label>
+            <Label>{t("calendar.field.date")}</Label>
             <DarkDatePicker
               value={date}
               onChange={setDate}
               className={`w-full ${FIELD_CLASS}`}
-              placeholder="Pick the day"
+              placeholder={t("calendar.field.pickDay")}
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="event-start">Start</Label>
+              <Label htmlFor="event-start">{t("calendar.field.start")}</Label>
               <Input
                 id="event-start"
                 type="time"
@@ -232,7 +236,7 @@ export function NewEventSheet({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="event-end">End</Label>
+              <Label htmlFor="event-end">{t("calendar.field.end")}</Label>
               <Input
                 id="event-end"
                 type="time"
@@ -244,7 +248,7 @@ export function NewEventSheet({
           </div>
 
           <div className="space-y-1.5">
-            <Label>Type</Label>
+            <Label>{t("calendar.field.type")}</Label>
             <Select
               value={eventType}
               onValueChange={(value) => {
@@ -256,25 +260,24 @@ export function NewEventSheet({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {EVENT_TYPES.map((t) => (
-                  <SelectItem key={t.value} value={t.value}>
-                    {t.label}
+                {EVENT_TYPES.map((type) => (
+                  <SelectItem key={type} value={type}>
+                    {t(EVENT_TYPE_KEYS[type])}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             {eventType === "hearing" && (
               <p className="text-xs text-muted-foreground">
-                Visible to the matter client in their portal.
+                {t("calendar.hearingPortalHint")}
               </p>
             )}
           </div>
 
           <div className="space-y-1.5">
             <Label>
-              Matter
-              {lockCase || caseRequiredForHearing ? "" : " (optional)"}
-              {caseRequiredForHearing && !lockCase ? " (required)" : ""}
+              {t("calendar.field.matter")} {lockCase || caseRequiredForHearing ? "" : t("calendar.optional")}
+              {caseRequiredForHearing && !lockCase ? ` ${t("calendar.required")}` : ""}
             </Label>
             {lockCase ? (
               <Input
@@ -288,7 +291,7 @@ export function NewEventSheet({
                 <SelectTrigger className={FIELD_CLASS}>
                   <SelectValue
                     placeholder={
-                      caseRequiredForHearing ? "Select a matter" : "No matter"
+                      caseRequiredForHearing ? t("calendar.selectMatter") : t("calendar.noMatter")
                     }
                   />
                 </SelectTrigger>
@@ -296,15 +299,15 @@ export function NewEventSheet({
                   {caseRequiredForHearing ? (
                     caseId === NO_CASE && (
                       <SelectItem value={NO_CASE} disabled>
-                        Select a matter
+                        {t("calendar.selectMatter")}
                       </SelectItem>
                     )
                   ) : (
-                    <SelectItem value={NO_CASE}>No matter</SelectItem>
+                    <SelectItem value={NO_CASE}>{t("calendar.noMatter")}</SelectItem>
                   )}
                   {(cases ?? []).map((c) => (
                     <SelectItem key={c.id} value={c.id}>
-                      {c.case_ref} — {c.title ?? "Untitled"}
+                      {c.case_ref} — {c.title ?? t("calendar.untitled")}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -313,18 +316,18 @@ export function NewEventSheet({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="event-location">Location</Label>
+            <Label htmlFor="event-location">{t("calendar.field.location")}</Label>
             <Input
               id="event-location"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              placeholder="Room 4 / Zoom"
+              placeholder={t("calendar.placeholder.location")}
               className={FIELD_CLASS}
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="event-desc">Notes</Label>
+            <Label htmlFor="event-desc">{t("calendar.field.notes")}</Label>
             <div className="relative">
               <Textarea
                 id="event-desc"
@@ -347,10 +350,11 @@ export function NewEventSheet({
 
           <div className="space-y-2">
             <div>
-              <Label>Reminders</Label>
+              <Label>{t("calendar.field.reminders")}</Label>
               <p className="text-xs text-muted-foreground">
-                Pre-filled from the {eventType} defaults. Adjust offsets and
-                channels for this event.
+                {t("calendar.remindersDescription", {
+                  eventType: t(EVENT_TYPE_KEYS[eventType] ?? "calendar.event.meeting"),
+                })}
               </p>
             </div>
             <ReminderEditor rules={reminders} onChange={handleReminders} />
@@ -362,10 +366,10 @@ export function NewEventSheet({
             <div className="flex items-center justify-between rounded-control border border-border p-3">
               <div>
                 <p className="text-sm font-medium text-foreground">
-                  Principal-private
+                  {t("calendar.private.principal")}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Only you can see this event.
+                  {t("calendar.private.onlyYou")}
                 </p>
               </div>
               <Switch checked={isPrivate} onCheckedChange={setIsPrivate} />
@@ -378,7 +382,7 @@ export function NewEventSheet({
             onClick={() => mutation.mutate()}
             disabled={mutation.isPending}
           >
-            {mutation.isPending ? "Saving…" : "Create event"}
+            {mutation.isPending ? t("calendar.saving") : t("calendar.createEvent")}
           </Button>
         </SheetFooter>
       </SheetContent>

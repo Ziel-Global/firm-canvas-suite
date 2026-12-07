@@ -4,6 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { format } from "date-fns";
 import { CalendarIcon, Plus, X } from "lucide-react";
 import { toast } from "sonner";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag, type TranslationKey } from "@/i18n";
 
 import {
   createTask,
@@ -53,18 +55,18 @@ const FIELD_CLASS =
 const TAG_COLORS = ["purple", "blue", "sand", "green"] as const;
 type TagColor = (typeof TAG_COLORS)[number];
 
-const PRIORITY_OPTIONS = [
-  { value: "low", label: "Low" },
-  { value: "medium", label: "Medium" },
-  { value: "high", label: "High" },
-] as const;
+const PRIORITY_OPTIONS: { value: "low" | "medium" | "high"; labelKey: TranslationKey }[] = [
+  { value: "low", labelKey: "tasks.priority.low" },
+  { value: "medium", labelKey: "tasks.priority.medium" },
+  { value: "high", labelKey: "tasks.priority.high" },
+];
 
-const ROLE_LABELS: Record<string, string> = {
-  super_admin: "Super Admin",
-  admin: "Admin",
-  senior_lawyer: "Senior Lawyer",
-  junior_lawyer: "Junior Lawyer",
-  support: "Support",
+const ROLE_LABELS: Record<string, TranslationKey> = {
+  super_admin: "role.super_admin",
+  admin: "role.admin",
+  senior_lawyer: "role.senior_lawyer",
+  junior_lawyer: "role.junior_lawyer",
+  support: "role.support",
 };
 
 export function NewTaskSheet({
@@ -74,6 +76,7 @@ export function NewTaskSheet({
   lockCase,
 }: NewTaskSheetProps) {
   const queryClient = useQueryClient();
+  const { t, locale } = useLocale();
   const fetchOptions = useServerFn(getTaskFormOptions);
   const create = useServerFn(createTask);
 
@@ -146,7 +149,7 @@ export function NewTaskSheet({
         },
       }),
     onSuccess: () => {
-      toast.success("Task created");
+      toast.success(t("tasks.new.toastCreated"));
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
       queryClient.invalidateQueries({ queryKey: ["my-dashboard"] });
       reset();
@@ -157,11 +160,11 @@ export function NewTaskSheet({
 
   function handleSubmit() {
     if (!title.trim()) {
-      toast.error("A task title is required.");
+      toast.error(t("tasks.new.titleRequired"));
       return;
     }
     if (options?.canAssignOthers && !assigneeId) {
-      toast.error("Choose who this task is assigned to.");
+      toast.error(t("tasks.new.assigneeRequired"));
       return;
     }
     mutation.mutate();
@@ -171,32 +174,32 @@ export function NewTaskSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="flex w-full flex-col gap-0 overflow-hidden sm:max-w-md">
         <SheetHeader>
-          <SheetTitle>New task</SheetTitle>
+          <SheetTitle>{t("tasks.new.title")}</SheetTitle>
           <SheetDescription>
-            Create a task and assign it to a team member.
+            {t("tasks.new.description")}
           </SheetDescription>
         </SheetHeader>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto py-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           <div className="space-y-1.5">
-            <Label htmlFor="task-title">Title</Label>
+            <Label htmlFor="task-title">{t("tasks.new.field.title")}</Label>
             <Input
               id="task-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Draft settlement agreement"
+              placeholder={t("tasks.new.placeholder.title")}
               className={FIELD_CLASS}
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="task-desc">Description</Label>
+            <Label htmlFor="task-desc">{t("tasks.new.field.description")}</Label>
             <div className="relative">
               <Textarea
                 id="task-desc"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Optional details"
+                placeholder={t("tasks.new.placeholder.details")}
                 rows={3}
                 className={cn("pr-[4.5rem]", FIELD_CLASS)}
               />
@@ -213,7 +216,7 @@ export function NewTaskSheet({
           </div>
 
           <div className="space-y-1.5">
-            <Label>Matter (optional)</Label>
+            <Label>{t("tasks.new.field.matterOptional")}</Label>
             <Select
               value={caseId}
               onValueChange={(value) => {
@@ -223,10 +226,10 @@ export function NewTaskSheet({
               disabled={lockCase}
             >
               <SelectTrigger className={FIELD_CLASS}>
-                <SelectValue placeholder="No matter" />
+                <SelectValue placeholder={t("tasks.new.noMatter")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_CASE}>No matter</SelectItem>
+                <SelectItem value={NO_CASE}>{t("tasks.new.noMatter")}</SelectItem>
                 {cases.map((c) => (
                   <SelectItem key={c.id} value={c.id}>
                     {c.case_ref ? `${c.case_ref} — ` : ""}
@@ -239,7 +242,7 @@ export function NewTaskSheet({
 
 
           <div className="space-y-1.5">
-            <Label>Assignee</Label>
+            <Label>{t("tasks.new.field.assignee")}</Label>
             <Select
               value={assigneeId}
               onValueChange={setAssigneeId}
@@ -249,8 +252,8 @@ export function NewTaskSheet({
                 <SelectValue
                   placeholder={
                     optionsCaseId
-                      ? "Select someone on this matter"
-                      : "Select assignee"
+                      ? t("tasks.new.selectMatterMember")
+                      : t("tasks.new.selectAssignee")
                   }
                 />
               </SelectTrigger>
@@ -258,14 +261,14 @@ export function NewTaskSheet({
                 {assignees.length === 0 ? (
                   <SelectItem value="__none_available__" disabled>
                     {optionsCaseId
-                      ? "No team members on this matter yet"
-                      : "No assignees available"}
+                      ? t("tasks.new.noMatterMembers")
+                      : t("tasks.new.noAssignees")}
                   </SelectItem>
                 ) : (
                   assignees.map((a) => (
                     <SelectItem key={a.id} value={a.id}>
                       {a.full_name}
-                      {ROLE_LABELS[a.role] ? ` · ${ROLE_LABELS[a.role]}` : ""}
+                      {ROLE_LABELS[a.role] ? ` · ${t(ROLE_LABELS[a.role])}` : ""}
                     </SelectItem>
                   ))
                 )}
@@ -273,21 +276,21 @@ export function NewTaskSheet({
             </Select>
             {options && !options.canAssignOthers ? (
               <p className="text-xs text-muted-foreground">
-                You can only assign tasks to yourself.
+                {t("tasks.new.onlySelf")}
               </p>
             ) : optionsCaseId ? (
               <p className="text-xs text-muted-foreground">
-                Only people assigned to this matter can be selected.
+                {t("tasks.new.onlyMatterTeam")}
               </p>
             ) : (
               <p className="text-xs text-muted-foreground">
-                The assignee will see this task on their Tasks board immediately.
+                {t("tasks.new.assigneeBoardHint")}
               </p>
             )}
           </div>
 
           <div className="space-y-1.5">
-            <Label>Priority</Label>
+            <Label>{t("tasks.new.field.priority")}</Label>
             <Select value={priority} onValueChange={setPriority}>
               <SelectTrigger className={FIELD_CLASS}>
                 <SelectValue />
@@ -295,7 +298,7 @@ export function NewTaskSheet({
               <SelectContent>
                 {PRIORITY_OPTIONS.map((p) => (
                   <SelectItem key={p.value} value={p.value}>
-                    {p.label}
+                    {t(p.labelKey)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -304,7 +307,7 @@ export function NewTaskSheet({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Start date</Label>
+              <Label>{t("tasks.new.field.startDate")}</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
@@ -316,7 +319,7 @@ export function NewTaskSheet({
                     )}
                   >
                     <CalendarIcon className="mr-2 size-4" />
-                    {startDate ? format(startDate, "MMM d") : "Pick"}
+                    {startDate ? startDate.toLocaleDateString(localeTag[locale], { month: "short", day: "numeric" }) : t("tasks.new.pick")}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
@@ -331,7 +334,7 @@ export function NewTaskSheet({
               </Popover>
             </div>
             <div className="space-y-1.5">
-              <Label>Due date</Label>
+              <Label>{t("tasks.new.field.dueDate")}</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
@@ -343,7 +346,7 @@ export function NewTaskSheet({
                     )}
                   >
                     <CalendarIcon className="mr-2 size-4" />
-                    {dueDate ? format(dueDate, "MMM d") : "Pick"}
+                    {dueDate ? dueDate.toLocaleDateString(localeTag[locale], { month: "short", day: "numeric" }) : t("tasks.new.pick")}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
@@ -360,17 +363,17 @@ export function NewTaskSheet({
           </div>
 
           <div className="space-y-1.5">
-            <Label>Tags</Label>
+            <Label>{t("tasks.new.field.tags")}</Label>
             {tags.length ? (
               <div className="flex flex-wrap gap-1.5">
-                {tags.map((t, i) => (
-                  <Tag key={`${t.label}-${i}`} color={t.color as TagColor}>
-                    {t.label}
+                {tags.map((tag, i) => (
+                  <Tag key={`${tag.label}-${i}`} color={tag.color as TagColor}>
+                    {tag.label}
                     <button
                       type="button"
                       onClick={() => setTags((prev) => prev.filter((_, idx) => idx !== i))}
                       className="ml-0.5"
-                      aria-label={`Remove ${t.label}`}
+                      aria-label={t("tasks.new.removeTag", { tag: tag.label })}
                     >
                       <X className="size-3" />
                     </button>
@@ -385,7 +388,7 @@ export function NewTaskSheet({
                     key={c}
                     type="button"
                     onClick={() => setTagColor(c)}
-                    aria-label={`Tag colour ${c}`}
+                    aria-label={t("tasks.new.tagColour", { colour: c })}
                     className={cn(
                       "size-6 rounded-full border-2",
                       `bg-tag-${c}`,
@@ -403,7 +406,7 @@ export function NewTaskSheet({
                     addTag();
                   }
                 }}
-                placeholder="Add a tag"
+                placeholder={t("tasks.new.addTag")}
                 className={cn("flex-1", FIELD_CLASS)}
               />
               <Button type="button" variant="ghost" size="icon" onClick={addTag}>
@@ -415,10 +418,10 @@ export function NewTaskSheet({
 
         <SheetFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("tasks.new.cancel")}
           </Button>
           <Button onClick={handleSubmit} disabled={mutation.isPending}>
-            {mutation.isPending ? "Creating…" : "Create task"}
+            {mutation.isPending ? t("tasks.new.creating") : t("tasks.new.create")}
           </Button>
         </SheetFooter>
       </SheetContent>

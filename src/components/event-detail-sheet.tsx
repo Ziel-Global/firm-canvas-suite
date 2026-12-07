@@ -2,8 +2,11 @@ import type { ReactNode } from "react";
 import { format } from "date-fns";
 import { CalendarClock, FolderKanban, Lock, MapPin, Tag } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import { ar as arabicDateFns } from "date-fns/locale";
 
 import type { CalendarEvent } from "@/lib/calendar.functions";
+import { useLocale } from "@/contexts/locale-context";
+import type { TranslationKey } from "@/i18n";
 import {
   Sheet,
   SheetContent,
@@ -12,12 +15,12 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 
-const EVENT_TYPE_LABELS: Record<string, string> = {
-  meeting: "Meeting",
-  hearing: "Court hearing",
-  deadline: "Deadline",
-  call: "Call",
-  internal: "Internal",
+const EVENT_TYPE_KEYS: Record<string, TranslationKey> = {
+  meeting: "calendar.event.meeting",
+  hearing: "calendar.event.hearing",
+  deadline: "calendar.event.deadline",
+  call: "calendar.event.call",
+  internal: "calendar.event.internal",
 };
 
 interface EventDetailSheetProps {
@@ -31,22 +34,26 @@ export function EventDetailSheet({
   open,
   onOpenChange,
 }: EventDetailSheetProps) {
+  const { t, locale } = useLocale();
+  const dateFnsLocale = locale === "ar" ? { locale: arabicDateFns } : undefined;
   const typeLabel = event?.event_type
-    ? EVENT_TYPE_LABELS[event.event_type] ?? event.event_type
+    ? EVENT_TYPE_KEYS[event.event_type]
+      ? t(EVENT_TYPE_KEYS[event.event_type])
+      : event.event_type
     : null;
 
   const dateLabel = event?.starts_at
-    ? format(new Date(event.starts_at), "EEEE, MMM d, yyyy")
+    ? format(new Date(event.starts_at), "EEEE, MMM d, yyyy", dateFnsLocale)
     : null;
 
-  const timeLabel = formatTimeRange(event?.starts_at ?? null, event?.ends_at ?? null);
+  const timeLabel = formatTimeRange(event?.starts_at ?? null, event?.ends_at ?? null, dateFnsLocale);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="flex w-full flex-col gap-0 sm:max-w-md">
         <SheetHeader>
           <SheetTitle className="pr-8 leading-snug">
-            {event?.title ?? "Event"}
+            {event?.title ?? t("calendar.detail.event")}
           </SheetTitle>
           <SheetDescription>
             {typeLabel ? (
@@ -55,10 +62,10 @@ export function EventDetailSheet({
                   <Lock className="size-3.5 text-muted-foreground" />
                 ) : null}
                 {typeLabel}
-                {event?.is_private ? " · Private" : ""}
+                {event?.is_private ? ` · ${t("calendar.detail.private")}` : ""}
               </span>
             ) : (
-              "Event details"
+              t("calendar.detail.details")
             )}
           </SheetDescription>
         </SheetHeader>
@@ -70,26 +77,26 @@ export function EventDetailSheet({
                 {event.description}
               </p>
             ) : (
-              <p className="text-sm italic text-muted-foreground">No description</p>
+              <p className="text-sm italic text-muted-foreground">{t("calendar.detail.noDescription")}</p>
             )}
 
             <dl className="space-y-3 border-t border-white/[0.08] pt-4">
               <DetailRow
                 icon={<CalendarClock className="size-3.5" />}
-                label="Date"
+                label={t("calendar.field.date")}
                 value={dateLabel ?? "—"}
               />
 
               <DetailRow
                 icon={<CalendarClock className="size-3.5" />}
-                label="Time"
+                label={t("calendar.detail.time")}
                 value={timeLabel ?? "—"}
               />
 
               {event.location ? (
                 <DetailRow
                   icon={<MapPin className="size-3.5" />}
-                  label="Location"
+                  label={t("calendar.field.location")}
                   value={event.location}
                 />
               ) : null}
@@ -97,7 +104,7 @@ export function EventDetailSheet({
               {typeLabel ? (
                 <DetailRow
                   icon={<Tag className="size-3.5" />}
-                  label="Type"
+                  label={t("calendar.field.type")}
                   value={typeLabel}
                 />
               ) : null}
@@ -105,7 +112,7 @@ export function EventDetailSheet({
               {event.case_id ? (
                 <DetailRow
                   icon={<FolderKanban className="size-3.5" />}
-                  label="Matter"
+                  label={t("calendar.field.matter")}
                   value={
                     <Link
                       to="/cases/$caseId"
@@ -113,7 +120,7 @@ export function EventDetailSheet({
                       onClick={() => onOpenChange(false)}
                       className="text-tag-blue hover:underline"
                     >
-                      {event.case_ref ?? "Open matter"}
+                      {event.case_ref ?? t("calendar.detail.openMatter")}
                     </Link>
                   }
                 />
@@ -126,11 +133,15 @@ export function EventDetailSheet({
   );
 }
 
-function formatTimeRange(startsAt: string | null, endsAt: string | null) {
+function formatTimeRange(
+  startsAt: string | null,
+  endsAt: string | null,
+  dateFnsLocale?: Parameters<typeof format>[2],
+) {
   if (!startsAt) return null;
-  const start = format(new Date(startsAt), "h:mm a");
+  const start = format(new Date(startsAt), "h:mm a", dateFnsLocale);
   if (!endsAt) return start;
-  return `${start} – ${format(new Date(endsAt), "h:mm a")}`;
+  return `${start} – ${format(new Date(endsAt), "h:mm a", dateFnsLocale)}`;
 }
 
 function DetailRow({

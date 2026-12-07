@@ -19,6 +19,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ListSkeleton } from "@/components/loading-skeletons";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag, type TranslationKey } from "@/i18n";
 
 export const Route = createFileRoute("/approvals")({
   head: () => ({
@@ -33,14 +35,17 @@ export const Route = createFileRoute("/approvals")({
   component: ApprovalsQueuePage,
 });
 
-function formatTimeWaiting(submittedAt: string) {
+function formatTimeWaiting(
+  submittedAt: string,
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string,
+) {
   const diff = Date.now() - new Date(submittedAt).getTime();
   const minutes = Math.floor(diff / 60000);
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 60) return t("approvals.waiting.minutes", { count: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
+  if (hours < 24) return t("approvals.waiting.hours", { count: hours });
   const days = Math.floor(hours / 24);
-  return `${days}d`;
+  return t("approvals.waiting.days", { count: days });
 }
 
 function waitingTone(submittedAt: string) {
@@ -51,6 +56,7 @@ function waitingTone(submittedAt: string) {
 }
 
 function ApprovalsQueuePage() {
+  const { t, locale } = useLocale();
   const { role } = useAuth();
   const canReview =
     role === "super_admin" || role === "admin" || role === "senior_lawyer";
@@ -69,10 +75,10 @@ function ApprovalsQueuePage() {
     return (
       <main className="dashboard-shell px-3 py-4 sm:px-5 sm:py-6 md:px-7 lg:px-8 xl:px-10">
         <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-          Approvals
+          {t("approvals.title")}
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Only Super Admins or delegated users can access the review queue.
+          {t("approvals.permission")}
         </p>
       </main>
     );
@@ -81,10 +87,10 @@ function ApprovalsQueuePage() {
   async function handleApprove(documentId: string) {
     try {
       await approveDoc({ data: { documentId } });
-      toast.success("Document approved — moved to Approved Documents and locked");
+      toast.success(t("approvals.toast.approved"));
       queryClient.invalidateQueries({ queryKey: ["pending-approvals"] });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Approval failed");
+      toast.error(err instanceof Error ? err.message : t("approvals.toast.approveFailed"));
     }
   }
 
@@ -95,13 +101,13 @@ function ApprovalsQueuePage() {
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6">
         <div className="min-w-0">
           <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-            Workspace
+            {t("shell.workspace")}
           </p>
           <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">
-            Approvals
+            {t("approvals.title")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Pending document reviews · oldest submissions first
+            {t("approvals.subtitle")}
           </p>
         </div>
 
@@ -110,7 +116,7 @@ function ApprovalsQueuePage() {
         ) : error ? (
           <Card className="border-priority-high/25 bg-[rgba(18,18,20,0.72)] p-6">
             <p className="text-center text-sm text-priority-high">
-              Failed to load queue: {error.message}
+              {t("approvals.failedLoad", { error: error.message })}
             </p>
           </Card>
         ) : queue && queue.length > 0 ? (
@@ -118,14 +124,14 @@ function ApprovalsQueuePage() {
             <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3 sm:px-5">
               <div className="flex items-center gap-2">
                 <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                  Review queue
+                  {t("approvals.reviewQueue")}
                 </span>
                 <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[10px] font-semibold tabular-nums text-foreground/80">
                   {pendingCount}
                 </span>
               </div>
               <span className="text-[11px] text-muted-foreground">
-                Auto-refreshes every 15s
+                {t("approvals.autoRefresh")}
               </span>
             </div>
 
@@ -158,7 +164,7 @@ function ApprovalsQueuePage() {
                             )}
                           >
                             <Clock className="size-3" />
-                            {formatTimeWaiting(item.submitted_at)} waiting
+                            {formatTimeWaiting(item.submitted_at, t)}
                           </span>
                           <span
                             className={cn(
@@ -169,7 +175,7 @@ function ApprovalsQueuePage() {
                             )}
                           >
                             <Bot className={cn("size-3", !hasAi && "opacity-50")} />
-                            {hasAi ? "AI scanned" : "No AI report"}
+                            {hasAi ? t("approvals.aiScanned") : t("approvals.noAiReport")}
                           </span>
                         </div>
 
@@ -177,7 +183,7 @@ function ApprovalsQueuePage() {
                           <span className="inline-flex min-w-0 items-center gap-1.5">
                             <User className="size-3 shrink-0" />
                             <span className="truncate">
-                              {item.submitter_name ?? "Unknown"}
+                              {item.submitter_name ?? t("approvals.unknown")}
                             </span>
                           </span>
                           <span className="inline-flex min-w-0 items-center gap-1.5">
@@ -186,7 +192,7 @@ function ApprovalsQueuePage() {
                           </span>
                           <span className="tabular-nums">
                             {new Date(item.submitted_at).toLocaleString(
-                              undefined,
+                              localeTag[locale],
                               {
                                 month: "short",
                                 day: "numeric",
@@ -209,7 +215,7 @@ function ApprovalsQueuePage() {
                           to="/approvals/$approvalId"
                           params={{ approvalId: item.id }}
                         >
-                          Review
+                          {t("approvals.review")}
                           <ChevronRight className="ml-1 size-3.5" />
                         </Link>
                       </Button>
@@ -218,7 +224,7 @@ function ApprovalsQueuePage() {
                         className="h-9 gap-1.5 border-0 bg-gradient-to-b from-[#F8F8F8] to-[#CFCFCF] text-[#1a1c20] shadow-[0_8px_20px_rgba(0,0,0,0.22)] hover:from-white hover:to-[#d8d8d8]"
                       >
                         <CheckCheck className="size-4" />
-                        Approve
+                        {t("approvals.approve")}
                       </Button>
                     </div>
                   </li>
@@ -236,21 +242,20 @@ function ApprovalsQueuePage() {
               <CheckCheck className="size-6" />
             </div>
             <h3 className="relative mt-5 text-base font-semibold tracking-tight text-foreground">
-              Queue is clear
+              {t("approvals.queueClear")}
             </h3>
             <p className="relative mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
-              No documents are waiting for approval. New submissions appear here
-              automatically, oldest first.
+              {t("approvals.queueClearDescription")}
             </p>
             <p className="relative mt-5 text-xs text-muted-foreground">
-              Submit drafts from a{" "}
+              {t("approvals.submitDraft")}{" "}
               <Link
                 to="/cases"
                 className="text-foreground/80 underline-offset-2 hover:underline"
               >
-                matter
+                {t("approvals.matter")}
               </Link>{" "}
-              Documents tab to start a review.
+              {t("approvals.documentsTab")}
             </p>
           </Card>
         )}

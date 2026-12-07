@@ -52,6 +52,8 @@ import {
 import { cn } from "@/lib/utils";
 import { BoardSkeleton, ListSkeleton } from "@/components/loading-skeletons";
 import { useAppSidebar } from "@/components/app-sidebar";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag, type TranslationKey } from "@/i18n";
 
 export const Route = createFileRoute("/tasks")({
   head: () => ({
@@ -63,17 +65,17 @@ export const Route = createFileRoute("/tasks")({
   component: TasksPage,
 });
 
-const COLUMNS: { key: TaskStatus; label: string; accent: string }[] = [
-  { key: "todo", label: "To Do", accent: "bg-white/60" },
-  { key: "in_progress", label: "In Progress", accent: "bg-priority-med" },
-  { key: "in_review", label: "In Review", accent: "bg-priority-high" },
-  { key: "done", label: "Done", accent: "bg-status-ontrack" },
+const COLUMNS: { key: TaskStatus; labelKey: TranslationKey; accent: string }[] = [
+  { key: "todo", labelKey: "tasks.status.todo", accent: "bg-white/60" },
+  { key: "in_progress", labelKey: "tasks.status.inProgress", accent: "bg-priority-med" },
+  { key: "in_review", labelKey: "tasks.status.inReview", accent: "bg-priority-high" },
+  { key: "done", labelKey: "tasks.status.done", accent: "bg-status-ontrack" },
 ];
 
-const PRIORITY_TAG: Record<string, { color: "high" | "medium" | "low"; label: string }> = {
-  high: { color: "high", label: "High" },
-  medium: { color: "medium", label: "Medium" },
-  low: { color: "low", label: "Low" },
+const PRIORITY_TAG: Record<string, { color: "high" | "medium" | "low"; labelKey: TranslationKey }> = {
+  high: { color: "high", labelKey: "tasks.priority.high" },
+  medium: { color: "medium", labelKey: "tasks.priority.medium" },
+  low: { color: "low", labelKey: "tasks.priority.low" },
 };
 
 const TAG_TINTS = ["purple", "blue", "sand", "green"] as const;
@@ -90,17 +92,17 @@ function groupTasks(tasks: TaskRow[]): Board {
   return board;
 }
 
-function shortDate(value: string | null) {
+function shortDate(value: string | null, locale: string) {
   if (!value) return null;
-  return new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return new Date(value).toLocaleDateString(locale, { month: "short", day: "numeric" });
 }
 
-function dateRange(start: string | null, due: string | null) {
-  const s = shortDate(start);
-  const d = shortDate(due);
+function dateRange(start: string | null, due: string | null, locale: string, t: (key: TranslationKey, params?: Record<string, string | number>) => string) {
+  const s = shortDate(start, locale);
+  const d = shortDate(due, locale);
   if (s && d) return `${s} – ${d}`;
-  if (d) return `Due ${d}`;
-  if (s) return `From ${s}`;
+  if (d) return t("tasks.date.due", { date: d });
+  if (s) return t("tasks.date.from", { date: s });
   return null;
 }
 
@@ -113,8 +115,9 @@ function isOverdue(value: string | null) {
 }
 
 function TaskCardBody({ task }: { task: TaskRow }) {
+  const { t, locale } = useLocale();
   const priority = task.priority ? PRIORITY_TAG[task.priority] : undefined;
-  const range = dateRange(task.start_date, task.due_date);
+  const range = dateRange(task.start_date, task.due_date, localeTag[locale], t);
   const overdue = isOverdue(task.due_date) && task.status !== "done";
   const tags = [task.case_type, task.case_ref].filter(Boolean) as string[];
 
@@ -128,7 +131,7 @@ function TaskCardBody({ task }: { task: TaskRow }) {
             —
           </span>
         )}
-        {priority ? <Tag color={priority.color}>{priority.label}</Tag> : <span />}
+        {priority ? <Tag color={priority.color}>{t(priority.labelKey)}</Tag> : <span />}
       </div>
 
       <p className="mt-3 text-sm font-semibold leading-snug tracking-tight text-foreground">
@@ -136,7 +139,7 @@ function TaskCardBody({ task }: { task: TaskRow }) {
       </p>
       {task.stage_id ? (
         <div className="mt-2">
-          <Tag color="sand">Stage</Tag>
+          <Tag color="sand">{t("tasks.stage")}</Tag>
         </div>
       ) : null}
       {task.description ? (
@@ -236,6 +239,7 @@ function Column({
   onAddTask: () => void;
   onSelectTask: (task: TaskRow) => void;
 }) {
+  const { t } = useLocale();
   const { setNodeRef, isOver } = useDroppable({ id: columnKey });
 
   return (
@@ -255,9 +259,9 @@ function Column({
             <MoreHorizontal className="size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={onAddTask}>Add task</DropdownMenuItem>
-            <DropdownMenuItem>Sort by due date</DropdownMenuItem>
-            <DropdownMenuItem>Collapse column</DropdownMenuItem>
+            <DropdownMenuItem onClick={onAddTask}>{t("tasks.column.add")}</DropdownMenuItem>
+            <DropdownMenuItem>{t("tasks.column.sortDue")}</DropdownMenuItem>
+            <DropdownMenuItem>{t("tasks.column.collapse")}</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -288,7 +292,7 @@ function Column({
           className="flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-white/[0.1] bg-transparent py-2.5 text-xs font-medium tracking-wide text-muted-foreground transition-all hover:border-white/20 hover:bg-white/[0.04] hover:text-foreground"
         >
           <Plus className="size-3.5" />
-          Add task
+          {t("tasks.add")}
         </button>
       </div>
     </div>
@@ -302,11 +306,11 @@ function findColumn(board: Board, id: string): TaskStatus | undefined {
   );
 }
 
-const TOLERANCE_CHIPS: { label: string; days: number }[] = [
-  { label: "Exact Dates", days: 0 },
-  { label: "± 1 Day", days: 1 },
-  { label: "± 2 Days", days: 2 },
-  { label: "± 3 Days", days: 3 },
+const TOLERANCE_CHIPS: { labelKey: TranslationKey; days: number }[] = [
+  { labelKey: "tasks.date.exact", days: 0 },
+  { labelKey: "tasks.date.toleranceOne", days: 1 },
+  { labelKey: "tasks.date.tolerancePlural", days: 2 },
+  { labelKey: "tasks.date.tolerancePlural", days: 3 },
 ];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -345,6 +349,7 @@ function TimeframeFilter({
   onToleranceChange: (t: number) => void;
   onClear: () => void;
 }) {
+  const { t, locale } = useLocale();
   const [open, setOpen] = useState(false);
   const active = Boolean(date);
 
@@ -360,10 +365,12 @@ function TimeframeFilter({
         >
           <CalendarRange className="size-4" />
           {active
-            ? `${date!.toLocaleDateString(undefined, { month: "short", day: "numeric" })} · ${
-                TOLERANCE_CHIPS.find((c) => c.days === tolerance)?.label ?? "Exact Dates"
+            ? `${date!.toLocaleDateString(localeTag[locale], { month: "short", day: "numeric" })} · ${
+                tolerance === 0
+                  ? t("tasks.date.exact")
+                  : t(tolerance === 1 ? "tasks.date.toleranceOne" : "tasks.date.tolerancePlural", { days: tolerance })
               }`
-            : "Timeframe"}
+            : t("tasks.date.timeframe")}
           {active ? (
             <X
               className="ml-1 size-3.5 opacity-70 hover:opacity-100"
@@ -401,7 +408,7 @@ function TimeframeFilter({
                     : "bg-white/[0.06] text-muted-foreground hover:bg-white/[0.1] hover:text-foreground",
                 )}
               >
-                {chip.label}
+                {t(chip.labelKey, chip.days > 1 ? { days: chip.days } : undefined)}
               </button>
             );
           })}
@@ -413,6 +420,7 @@ function TimeframeFilter({
 
 
 function TasksPage() {
+  const { t } = useLocale();
   const fetchTasks = useServerFn(listTasks);
   const persist = useServerFn(reorderTasks);
   const queryClient = useQueryClient();
@@ -454,7 +462,7 @@ function TasksPage() {
     mutationFn: (tasks: TaskOrderInput[]) => persist({ data: { tasks } }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["tasks"] }),
     onError: (err) => {
-      toast.error(err instanceof Error ? err.message : "Could not update task status");
+      toast.error(err instanceof Error ? err.message : t("tasks.updateError"));
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
     },
   });
@@ -573,13 +581,13 @@ function TasksPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-              Workspace
+              {t("tasks.workspace")}
             </p>
             <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">
-              Tasks
+              {t("tasks.title")}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Track work across every matter · drag cards to update status
+              {t("tasks.subtitle")}
             </p>
           </div>
 
@@ -596,7 +604,7 @@ function TasksPage() {
                 )}
               >
                 <LayoutGrid className="size-3.5" />
-                Board
+                {t("tasks.board")}
               </button>
               <button
                 type="button"
@@ -609,7 +617,7 @@ function TasksPage() {
                 )}
               >
                 <List className="size-3.5" />
-                List
+                {t("tasks.list")}
               </button>
             </div>
 
@@ -629,7 +637,7 @@ function TasksPage() {
               className="gap-1.5 border-0 bg-gradient-to-b from-[#F8F8F8] to-[#CFCFCF] text-[#1a1c20] shadow-[0_8px_20px_rgba(0,0,0,0.22)] hover:from-white hover:to-[#d8d8d8]"
             >
               <Plus className="size-4" />
-              Add task
+              {t("tasks.add")}
             </Button>
           </div>
         </div>
@@ -673,7 +681,7 @@ function TasksPage() {
               <Column
                 key={col.key}
                 columnKey={col.key}
-                label={col.label}
+                label={t(col.labelKey)}
                 accent={col.accent}
                 tasks={displayBoard[col.key]}
                 onAddTask={() => setSheetOpen(true)}
