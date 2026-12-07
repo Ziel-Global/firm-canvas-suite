@@ -38,6 +38,8 @@ import { CaseSummariseModal } from "@/components/case-summarise-modal";
 import { AssignLeadDialog } from "@/components/assign-lead-dialog";
 import { NewTaskSheet } from "@/components/new-task-sheet";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag, type TranslationKey } from "@/i18n";
 
 const TABS = [
   "overview",
@@ -77,12 +79,17 @@ export const Route = createFileRoute("/cases_/$caseId")({
       </p>
     </main>
   ),
-  notFoundComponent: () => (
-    <main className="dashboard-shell px-3 py-4 sm:px-5 sm:py-6 md:px-7 lg:px-8 xl:px-10">
-      <p className="text-sm text-muted-foreground">Matter not found.</p>
-    </main>
-  ),
+  notFoundComponent: CaseNotFound,
 });
+
+function CaseNotFound() {
+  const { t } = useLocale();
+  return (
+    <main className="dashboard-shell px-3 py-4 sm:px-5 sm:py-6 md:px-7 lg:px-8 xl:px-10">
+      <p className="text-sm text-muted-foreground">{t("caseDetail.notFound")}</p>
+    </main>
+  );
+}
 
 const ALLOWED_ROLES = [
   "super_admin",
@@ -105,15 +112,25 @@ const HEALTH_MAP: Record<string, StatusDotProps["status"]> = {
   overdue: "overdue",
 };
 
-const HEALTH_LABELS: Record<string, string> = {
-  on_track: "On track",
-  at_risk: "At risk",
-  overdue: "Overdue",
+const STATUS_KEYS: Record<string, TranslationKey> = {
+  intake: "cases.status.intake",
+  active: "cases.status.active",
+  on_hold: "cases.status.onHold",
+  closed: "cases.status.closed",
 };
 
-function formatDate(value: string | null) {
+const TYPE_KEYS: Record<string, TranslationKey> = {
+  general: "dashboard.type.general",
+  property: "dashboard.type.property",
+  criminal_defence: "dashboard.type.criminalDefence",
+  other: "dashboard.type.other",
+  corporate: "dashboard.type.corporate",
+  litigation: "dashboard.type.litigation",
+};
+
+function formatDate(value: string | null, locale: string) {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString(undefined, {
+  return new Date(value).toLocaleDateString(locale, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -121,6 +138,8 @@ function formatDate(value: string | null) {
 }
 
 function CaseDetailPage() {
+  const { t, locale } = useLocale();
+  const dateLocale = localeTag[locale];
   const { caseId } = Route.useParams();
   const { tab: tabFromSearch, stageId: stageIdFromSearch } = Route.useSearch();
   const { role, loading: authLoading } = useAuth();
@@ -170,7 +189,7 @@ function CaseDetailPage() {
   if (authLoading) {
     return (
       <main className="dashboard-shell px-3 py-4 sm:px-5 sm:py-6 md:px-7 lg:px-8 xl:px-10">
-        <p className="mt-8 text-center text-sm text-muted-foreground">Loading matter…</p>
+        <p className="mt-8 text-center text-sm text-muted-foreground">{t("caseDetail.loading")}</p>
       </main>
     );
   }
@@ -178,9 +197,9 @@ function CaseDetailPage() {
   if (!canView) {
     return (
       <main className="dashboard-shell px-3 py-4 sm:px-5 sm:py-6 md:px-7 lg:px-8 xl:px-10">
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground">Matter</h2>
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">{t("nav.matters")}</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          You do not have permission to view this page.
+          {t("cases.permissionDenied")}
         </p>
       </main>
     );
@@ -194,14 +213,13 @@ function CaseDetailPage() {
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="size-4" />
-          Back to matters
+          {t("caseDetail.back")}
         </Link>
         <h2 className="mt-6 text-2xl font-semibold tracking-tight text-foreground">
-          Access removed
+          {t("caseDetail.accessRemoved")}
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Your access to this matter has been revoked. You no longer have
-          permission to view its contents.
+          {t("caseDetail.accessRemovedDescription")}
         </p>
       </main>
     );
@@ -214,14 +232,14 @@ function CaseDetailPage() {
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="size-4" />
-        Back to matters
+        {t("caseDetail.back")}
       </Link>
 
       {isLoading && (
-        <p className="mt-8 text-center text-sm text-muted-foreground">Loading matter…</p>
+        <p className="mt-8 text-center text-sm text-muted-foreground">{t("caseDetail.loading")}</p>
       )}
       {error && !isLoading && (
-        <p className="mt-8 text-center text-sm text-destructive">Could not load matter.</p>
+        <p className="mt-8 text-center text-sm text-destructive">{t("caseDetail.loadError")}</p>
       )}
 
       {data && (
@@ -238,9 +256,9 @@ function CaseDetailPage() {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                {data.case_type && <Tag color="blue">{data.case_type}</Tag>}
+                {data.case_type && <Tag color="blue">{TYPE_KEYS[data.case_type] ? t(TYPE_KEYS[data.case_type]) : data.case_type}</Tag>}
                 {data.status && (
-                  <Tag color="sand">{STATUS_LABELS[data.status] ?? data.status}</Tag>
+                  <Tag color="sand">{STATUS_KEYS[data.status] ? t(STATUS_KEYS[data.status]) : STATUS_LABELS[data.status] ?? data.status}</Tag>
                 )}
               </div>
 
@@ -255,17 +273,17 @@ function CaseDetailPage() {
                   </span>
                   <span className="min-w-0">
                     <span className="block text-sm font-medium text-foreground">
-                      Assign a lead
+                      {t("caseDetail.assignLead")}
                     </span>
                     <span className="mt-0.5 block text-xs text-muted-foreground">
-                      Required so lawyers can own this matter and stages.
+                      {t("caseDetail.assignLeadHelp")}
                     </span>
                   </span>
                 </button>
               ) : null}
 
               <dl className="space-y-3 text-sm">
-                <RailRow icon={Briefcase} label="Client">
+                <RailRow icon={Briefcase} label={t("caseDetail.client")}>
                   {data.client_id ? (
                     <Link
                       to="/clients/$clientId"
@@ -278,10 +296,10 @@ function CaseDetailPage() {
                     "—"
                   )}
                 </RailRow>
-                <RailRow icon={User} label="Lead">
+                <RailRow icon={User} label={t("caseDetail.lead")}>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={cn(!data.lead_name && "text-muted-foreground")}>
-                      {data.lead_name ?? "Unassigned"}
+                      {data.lead_name ?? t("cases.unassigned")}
                     </span>
                     {canAssign ? (
                       <Button
@@ -292,43 +310,43 @@ function CaseDetailPage() {
                         onClick={() => setAssignOpen(true)}
                       >
                         <UserPlus className="size-3.5" />
-                        {data.lead_id ? "Change" : "Assign"}
+                        {data.lead_id ? t("caseDetail.change") : t("caseDetail.assign")}
                       </Button>
                     ) : null}
                   </div>
                 </RailRow>
-                <RailRow icon={CheckSquare} label="Current stage">
+                <RailRow icon={CheckSquare} label={t("caseDetail.currentStage")}>
                   {data.current_stage_name ?? "—"}
                 </RailRow>
-                <RailRow icon={Activity} label="Health">
+                <RailRow icon={Activity} label={t("caseDetail.health")}>
                   <span className="inline-flex items-center gap-2">
                     {data.health && HEALTH_MAP[data.health] && (
                       <StatusDot status={HEALTH_MAP[data.health]} label="" />
                     )}
-                    {data.health ? HEALTH_LABELS[data.health] ?? data.health : "—"}
+                    {data.health ? t((`health.${data.health}`) as TranslationKey) : "—"}
                   </span>
                 </RailRow>
-                <RailRow icon={CalendarClock} label="Next deadline">
-                  {formatDate(data.next_deadline)}
+                <RailRow icon={CalendarClock} label={t("caseDetail.nextDeadline")}>
+                  {formatDate(data.next_deadline, dateLocale)}
                 </RailRow>
-                <RailRow icon={CalendarDays} label="Opened">
-                  {formatDate(data.opened_at)}
+                <RailRow icon={CalendarDays} label={t("caseDetail.opened")}>
+                  {formatDate(data.opened_at, dateLocale)}
                 </RailRow>
                 {data.closed_at && (
-                  <RailRow icon={CalendarDays} label="Closed">
-                    {formatDate(data.closed_at)}
+                  <RailRow icon={CalendarDays} label={t("caseDetail.closed")}>
+                    {formatDate(data.closed_at, dateLocale)}
                   </RailRow>
                 )}
                 {data.retention_until && (
-                  <RailRow icon={CalendarDays} label="Retention until">
-                    {formatDate(data.retention_until)}
+                  <RailRow icon={CalendarDays} label={t("caseDetail.retentionUntil")}>
+                    {formatDate(data.retention_until, dateLocale)}
                   </RailRow>
                 )}
               </dl>
             </Card>
 
             <Card className="space-y-2 border-white/[0.08] bg-[rgba(18,18,20,0.78)] p-5">
-              <h3 className="text-sm font-semibold text-foreground">Quick actions</h3>
+              <h3 className="text-sm font-semibold text-foreground">{t("caseDetail.quickActions")}</h3>
               <div className="grid gap-2">
                 <Button
                   variant="ghost"
@@ -336,7 +354,7 @@ function CaseDetailPage() {
                   onClick={() => setTaskOpen(true)}
                 >
                   <Plus className="size-4" />
-                  New task
+                  {t("caseDetail.newTask")}
                 </Button>
                 <Button
                   variant="ghost"
@@ -344,7 +362,7 @@ function CaseDetailPage() {
                   onClick={() => setTab("stages")}
                 >
                   <CheckSquare className="size-4" />
-                  Open stages
+                  {t("caseDetail.openStages")}
                 </Button>
                 {canAssign ? (
                   <Button
@@ -353,7 +371,7 @@ function CaseDetailPage() {
                     onClick={() => setAssignOpen(true)}
                   >
                     <UserPlus className="size-4" />
-                    {data.lead_id ? "Change lead" : "Assign lead"}
+                    {data.lead_id ? t("caseDetail.changeLead") : t("caseDetail.assignLead")}
                   </Button>
                 ) : null}
                 <Button
@@ -362,7 +380,7 @@ function CaseDetailPage() {
                   onClick={() => setSummariseModalOpen(true)}
                 >
                   <Bot className="size-4" />
-                  Summarise matter
+                  {t("caseDetail.summarise")}
                 </Button>
               </div>
             </Card>
@@ -398,16 +416,16 @@ function CaseDetailPage() {
             />
             <Tabs value={tab} onValueChange={setTab}>
               <TabsList className="flex w-full flex-wrap justify-start gap-1">
-                {TABS.filter((t) => t !== "activity" || isFirmAdmin).map((t) => (
-                  <TabsTrigger key={t} value={t} className="capitalize">
-                    {t}
+                {TABS.filter((tabId) => tabId !== "activity" || isFirmAdmin).map((tabId) => (
+                  <TabsTrigger key={tabId} value={tabId}>
+                    {t((`caseDetail.tab.${tabId}`) as TranslationKey)}
                   </TabsTrigger>
                 ))}
               </TabsList>
 
-              {TABS.map((t) => (
-                <TabsContent key={t} value={t}>
-                  {t === "overview" ? (
+              {TABS.map((tabId) => (
+                <TabsContent key={tabId} value={tabId}>
+                  {tabId === "overview" ? (
                     <CaseOverviewTab
                       caseId={caseId}
                       role={role}
@@ -415,32 +433,32 @@ function CaseDetailPage() {
                         setTab("documents");
                       }}
                     />
-                  ) : t === "stages" ? (
+                  ) : tabId === "stages" ? (
                     <CaseStagesTab
                       caseId={caseId}
                       initialStageId={stageIdFromSearch}
                     />
-                  ) : t === "notes" ? (
+                  ) : tabId === "notes" ? (
                     <CaseNotesTab caseId={caseId} role={role} />
-                  ) : t === "activity" ? (
+                  ) : tabId === "activity" ? (
                     isFirmAdmin ? (
                       <CaseActivityTab caseId={caseId} />
                     ) : (
                       <Card className="p-6">
                         <p className="text-sm text-muted-foreground">
-                          Only admins can view matter activity.
+                          {t("caseDetail.adminActivityOnly")}
                         </p>
                       </Card>
                     )
-                  ) : t === "tasks" ? (
+                  ) : tabId === "tasks" ? (
                     <CaseTasksTab caseId={caseId} />
-                  ) : t === "documents" ? (
+                  ) : tabId === "documents" ? (
                     <CaseDocumentsTab caseId={caseId} />
-                  ) : t === "calendar" ? (
+                  ) : tabId === "calendar" ? (
                     <CaseCalendarTab caseId={caseId} />
-                  ) : t === "billing" ? (
+                  ) : tabId === "billing" ? (
                     <CaseBillingTab caseId={caseId} role={role} />
-                  ) : t === "team" ? (
+                  ) : tabId === "team" ? (
                     role === "super_admin" || role === "admin" ? (
                       <CaseTeamTab
                         caseId={caseId}
@@ -449,25 +467,25 @@ function CaseDetailPage() {
                     ) : (
                       <Card className="p-6">
                         <p className="text-sm text-muted-foreground">
-                          Only admins can manage the matter team.
+                          {t("caseDetail.adminTeamOnly")}
                         </p>
                       </Card>
                     )
-                  ) : t === "access" ? (
+                  ) : tabId === "access" ? (
                     role === "super_admin" || role === "admin" ? (
                       <CaseAccessTab caseId={caseId} />
                     ) : (
                       <Card className="p-6">
                         <p className="text-sm text-muted-foreground">
-                          Only admins can view matter access.
+                          {t("caseDetail.adminAccessOnly")}
                         </p>
                       </Card>
                     )
                   ) : (
                     <Card className="p-6">
-                      <h3 className="text-sm font-semibold capitalize text-foreground">{t}</h3>
+                      <h3 className="text-sm font-semibold text-foreground">{t((`caseDetail.tab.${tabId}`) as TranslationKey)}</h3>
                       <p className="mt-2 text-sm text-muted-foreground">
-                        The {t} view will be built in a later step.
+                        {t("caseDetail.viewComingSoon", { view: t((`caseDetail.tab.${tabId}`) as TranslationKey) })}
                       </p>
                     </Card>
                   )}

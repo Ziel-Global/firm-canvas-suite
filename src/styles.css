@@ -703,6 +703,48 @@ html[dir="rtl"] .app-sidebar {
     box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.auth-portal__password-wrap {
+  position: relative;
+}
+
+.auth-portal__password-wrap .auth-portal__input {
+  padding-inline-end: 2.8rem;
+}
+
+.auth-portal__password-toggle {
+  position: absolute;
+  inset-inline-end: 0.75rem;
+  top: 50%;
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.4);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.auth-portal__password-toggle svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.auth-portal__password-toggle:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.auth-portal__password-toggle:focus-visible {
+  outline: 1px solid rgba(255, 255, 255, 0.3);
+  outline-offset: 1px;
+}
+
 .auth-portal__input::placeholder {
   color: rgba(255, 255, 255, 0.35);
 }

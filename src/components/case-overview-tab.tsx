@@ -21,6 +21,8 @@ import { StatusDot, type StatusDotProps } from "@/components/ui/status-dot";
 import { NewTaskSheet } from "@/components/new-task-sheet";
 import { NewEventSheet } from "@/components/new-event-sheet";
 import { EditCaseSheet } from "@/components/edit-case-sheet";
+import { useLocale } from "@/contexts/locale-context";
+import { localeTag, type TranslationKey } from "@/i18n";
 
 const HEALTH_MAP: Record<string, StatusDotProps["status"]> = {
   on_track: "ontrack",
@@ -28,60 +30,68 @@ const HEALTH_MAP: Record<string, StatusDotProps["status"]> = {
   overdue: "overdue",
 };
 
-const HEALTH_LABELS: Record<string, string> = {
-  on_track: "On track",
-  at_risk: "At risk",
-  overdue: "Overdue",
+const STAGE_STATUS_KEYS: Record<string, TranslationKey> = {
+  pending: "caseDetail.stageStatus.pending",
+  in_progress: "caseDetail.stageStatus.inProgress",
+  blocked: "caseDetail.stageStatus.blocked",
+  complete: "caseDetail.stageStatus.complete",
 };
 
-const STAGE_STATUS_LABELS: Record<string, string> = {
-  pending: "Pending",
-  in_progress: "In progress",
-  blocked: "Blocked",
-  complete: "Complete",
+const STAGE_NAME_KEYS: Record<string, TranslationKey> = {
+  "client intake": "dashboard.stage.clientIntake",
+  "no active stage": "dashboard.stage.noActiveStage",
+  "principal approval": "dashboard.stage.principalApproval",
+  "case research": "dashboard.stage.caseResearch",
+  "research & compliance check": "dashboard.stage.researchCompliance",
 };
+
+function stageLabel(name: string | null, t: (key: TranslationKey) => string) {
+  if (!name) return "—";
+  return STAGE_NAME_KEYS[name.trim().toLowerCase()]
+    ? t(STAGE_NAME_KEYS[name.trim().toLowerCase()])
+    : name;
+}
 
 const ACTION_BTN =
   "justify-start border border-transparent hover:border-white/[0.08] hover:bg-white/[0.05]";
 
-function actionLabel(action: string | null) {
+const ACTIVITY_KEYS: Record<string, TranslationKey> = {
+  case_created: "caseDetail.activity.caseCreated",
+  case_closed: "caseDetail.activity.caseClosed",
+  case_status_changed: "caseDetail.activity.caseStatusChanged",
+  case_updated: "caseDetail.activity.caseUpdated",
+  stage_created: "caseDetail.activity.stageCreated",
+  stage_updated: "caseDetail.activity.stageUpdated",
+  stage_status_changed: "caseDetail.activity.stageStatusChanged",
+  task_created: "caseDetail.activity.taskCreated",
+  task_status_changed: "caseDetail.activity.taskStatusChanged",
+  document_created: "caseDetail.activity.documentCreated",
+  document_approved: "caseDetail.activity.documentApproved",
+  document_lock_changed: "caseDetail.activity.documentLockChanged",
+  document_submitted_for_approval: "caseDetail.activity.documentSubmitted",
+  client_updated: "caseDetail.activity.clientUpdated",
+};
+
+function actionLabel(action: string | null, t: (key: TranslationKey) => string) {
+  const key = action ? ACTIVITY_KEYS[action] : undefined;
+  if (key) return t(key);
   switch (action) {
-    case "case_created":
-      return "Matter created";
-    case "case_status_changed":
-      return "Matter status changed";
-    case "case_updated":
-      return "Matter details updated";
-    case "stage_created":
-      return "Stage created";
-    case "stage_status_changed":
-      return "Stage status changed";
-    case "task_created":
-      return "Task created";
-    case "task_status_changed":
-      return "Task status changed";
-    case "document_created":
-      return "Document added";
-    case "document_lock_changed":
-      return "Document lock changed";
-    case "client_updated":
-      return "Client details updated";
     default:
-      return action ?? "Activity";
+      return action ? action.replace(/_/g, " ") : t("caseDetail.activity.generic");
   }
 }
 
-function formatDate(value: string | null) {
+function formatDate(value: string | null, locale: string) {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString(undefined, {
+  return new Date(value).toLocaleDateString(locale, {
     year: "numeric",
     month: "short",
     day: "numeric",
   });
 }
 
-function formatDateTime(value: string) {
-  return new Date(value).toLocaleString(undefined, {
+function formatDateTime(value: string, locale: string) {
+  return new Date(value).toLocaleString(locale, {
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -108,6 +118,8 @@ export function CaseOverviewTab({
   /** Switch the case detail page to the Documents tab (for uploads). */
   onOpenDocuments?: () => void;
 }) {
+  const { t, locale } = useLocale();
+  const dateLocale = localeTag[locale];
   const fetchOverview = useServerFn(getCaseOverview);
   const { data, isLoading, error } = useQuery({
     queryKey: ["case-overview", caseId],
@@ -121,14 +133,14 @@ export function CaseOverviewTab({
   if (isLoading) {
     return (
       <Card className="p-6">
-        <p className="text-sm text-muted-foreground">Loading overview…</p>
+        <p className="text-sm text-muted-foreground">{t("caseDetail.loadingOverview")}</p>
       </Card>
     );
   }
   if (error || !data) {
     return (
       <Card className="p-6">
-        <p className="text-sm text-destructive">Could not load overview.</p>
+        <p className="text-sm text-destructive">{t("caseDetail.overviewError")}</p>
       </Card>
     );
   }
@@ -136,12 +148,12 @@ export function CaseOverviewTab({
   const dd = daysUntil(data.next_deadline);
   const deadlineHint =
     dd == null
-      ? "No upcoming deadline"
+      ? t("caseDetail.deadline.none")
       : dd < 0
-        ? `${Math.abs(dd)} day${Math.abs(dd) === 1 ? "" : "s"} overdue`
+        ? t("caseDetail.deadline.overdue", { count: Math.abs(dd) })
         : dd === 0
-          ? "Due today"
-          : `In ${dd} day${dd === 1 ? "" : "s"}`;
+          ? t("caseDetail.deadline.today")
+          : t("caseDetail.deadline.inDays", { count: dd });
 
   const canManage =
     role === "super_admin" ||
@@ -157,30 +169,31 @@ export function CaseOverviewTab({
         <Card className="space-y-3 p-5">
           <div className="flex items-center gap-2">
             <CheckSquare className="size-4 text-muted-foreground" />
-            <h3 className="text-sm font-semibold text-foreground">Current stage</h3>
+            <h3 className="text-sm font-semibold text-foreground">{t("caseDetail.currentStage")}</h3>
           </div>
           <p className="text-lg font-semibold text-foreground">
-            {data.current_stage_name ?? "No active stage"}
+            {stageLabel(data.current_stage_name ?? "No Active Stage", t)}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {data.current_stage_status && (
               <Tag color="purple">
-                {STAGE_STATUS_LABELS[data.current_stage_status] ??
-                  data.current_stage_status}
+                {STAGE_STATUS_KEYS[data.current_stage_status]
+                  ? t(STAGE_STATUS_KEYS[data.current_stage_status])
+                  : data.current_stage_status}
               </Tag>
             )}
             {data.total_stages > 0 && (
               <span className="text-xs text-muted-foreground">
-                Stage {data.completed_stages + 1} of {data.total_stages}
+                {t("caseDetail.stageNumber", { current: data.completed_stages + 1, total: data.total_stages })}
               </span>
             )}
           </div>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <UserCheck className="size-4" />
             <span>
-              Responsible:{" "}
+              {t("caseDetail.responsible")}: {" "}
               <span className="text-foreground">
-                {data.current_stage_assignee ?? "Unassigned"}
+                {data.current_stage_assignee ?? t("cases.unassigned")}
               </span>
             </span>
           </div>
@@ -190,10 +203,10 @@ export function CaseOverviewTab({
         <Card className="space-y-3 p-5">
           <div className="flex items-center gap-2">
             <CalendarClock className="size-4 text-muted-foreground" />
-            <h3 className="text-sm font-semibold text-foreground">Next deadline</h3>
+            <h3 className="text-sm font-semibold text-foreground">{t("caseDetail.nextDeadline")}</h3>
           </div>
           <p className="text-lg font-semibold text-foreground">
-            {formatDate(data.next_deadline)}
+            {formatDate(data.next_deadline, dateLocale)}
           </p>
           <p
             className={
@@ -206,7 +219,7 @@ export function CaseOverviewTab({
           </p>
           {data.next_deadline_stage && (
             <p className="text-xs text-muted-foreground">
-              For stage: {data.next_deadline_stage}
+              {t("caseDetail.forStage", { stage: stageLabel(data.next_deadline_stage, t) })}
             </p>
           )}
         </Card>
@@ -216,7 +229,7 @@ export function CaseOverviewTab({
       <Card className="p-5">
         <div className="flex items-center gap-2">
           <ActivityIcon className="size-4 text-muted-foreground" />
-          <h3 className="text-sm font-semibold text-foreground">Health</h3>
+          <h3 className="text-sm font-semibold text-foreground">{t("caseDetail.health")}</h3>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
           <div className="space-y-1">
@@ -225,19 +238,19 @@ export function CaseOverviewTab({
                 <StatusDot status={HEALTH_MAP[data.health]} label="" />
               )}
               <span className="text-sm font-semibold text-foreground">
-                {data.health ? HEALTH_LABELS[data.health] ?? data.health : "—"}
+                {data.health ? t((`health.${data.health}`) as TranslationKey) : "—"}
               </span>
             </div>
-            <p className="text-xs text-muted-foreground">Overall health</p>
+            <p className="text-xs text-muted-foreground">{t("caseDetail.overallHealth")}</p>
           </div>
           <Metric
             value={`${data.completed_stages}/${data.total_stages}`}
-            label="Stages complete"
+            label={t("caseDetail.stagesComplete")}
           />
-          <Metric value={data.open_tasks} label="Open tasks" />
+          <Metric value={data.open_tasks} label={t("caseDetail.openTasks")} />
           <Metric
             value={data.overdue_stages}
-            label="Overdue stages"
+            label={t("caseDetail.overdueStages")}
             alert={data.overdue_stages > 0}
           />
         </div>
@@ -248,10 +261,10 @@ export function CaseOverviewTab({
         <Card className="p-5">
           <div className="flex items-center gap-2">
             <ClipboardList className="size-4 text-muted-foreground" />
-            <h3 className="text-sm font-semibold text-foreground">Recent activity</h3>
+            <h3 className="text-sm font-semibold text-foreground">{t("caseDetail.recentActivity")}</h3>
           </div>
           {data.activity.length === 0 ? (
-            <p className="mt-3 text-sm text-muted-foreground">No activity recorded.</p>
+            <p className="mt-3 text-sm text-muted-foreground">{t("caseDetail.noActivity")}</p>
           ) : (
             <ol className="mt-4 space-y-4">
               {data.activity.map((a) => (
@@ -259,10 +272,10 @@ export function CaseOverviewTab({
                   <span className="mt-1.5 size-2 shrink-0 rounded-pill bg-primary" />
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-foreground">
-                      {actionLabel(a.action)}
+                      {actionLabel(a.action, t)}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {formatDateTime(a.created_at)}
+                      {formatDateTime(a.created_at, dateLocale)}
                       {a.actor_name ? ` · ${a.actor_name}` : ""}
                     </p>
                   </div>
@@ -276,7 +289,7 @@ export function CaseOverviewTab({
       {/* Role-appropriate quick actions */}
       {canManage && (
         <Card className="p-5">
-          <h3 className="text-sm font-semibold text-foreground">Quick actions</h3>
+          <h3 className="text-sm font-semibold text-foreground">{t("caseDetail.quickActions")}</h3>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button
               type="button"
@@ -285,7 +298,7 @@ export function CaseOverviewTab({
               onClick={() => setTaskOpen(true)}
             >
               <Plus className="size-4" />
-              New task
+              {t("caseDetail.newTask")}
             </Button>
             <Button
               type="button"
@@ -294,7 +307,7 @@ export function CaseOverviewTab({
               onClick={() => onOpenDocuments?.()}
             >
               <Upload className="size-4" />
-              Upload document
+              {t("caseDetail.uploadDocument")}
             </Button>
             <Button
               type="button"
@@ -303,7 +316,7 @@ export function CaseOverviewTab({
               onClick={() => setEventOpen(true)}
             >
               <CalendarDays className="size-4" />
-              Add event
+              {t("caseDetail.addEvent")}
             </Button>
             {canEditCase ? (
               <Button
@@ -313,7 +326,7 @@ export function CaseOverviewTab({
                 onClick={() => setEditOpen(true)}
               >
                 <Pencil className="size-4" />
-                Edit case
+                {t("caseDetail.editMatter")}
               </Button>
             ) : null}
           </div>

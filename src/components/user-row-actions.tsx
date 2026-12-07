@@ -53,6 +53,8 @@ import {
 import type { TranslationKey } from "@/i18n";
 
 const ROLE_OPTIONS = [...STAFF_ROLES];
+const MENU_ITEM_CLASS = "rounded-lg px-3 py-2.5 text-foreground/75 transition-colors hover:bg-white/[0.06] hover:text-foreground focus:bg-white/[0.08] focus:text-foreground data-[highlighted]:bg-white/[0.08] data-[highlighted]:text-foreground";
+const MENU_DANGER_ITEM_CLASS = "rounded-lg px-3 py-2.5 text-priority-high/90 transition-colors hover:bg-priority-high/10 hover:text-priority-high focus:bg-priority-high/10 focus:text-priority-high data-[highlighted]:bg-priority-high/10 data-[highlighted]:text-priority-high";
 
 type Confirm = "deactivate" | "reactivate" | "reset" | null;
 
@@ -132,33 +134,38 @@ export function UserRowActions({ user, t }: { user: ProfileRow; t: (key: Transla
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label={t("users.rowActions")}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t("users.rowActions")}
+            className="size-9 rounded-xl border border-transparent text-muted-foreground transition-all hover:border-white/[0.08] hover:bg-white/[0.05] hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/20 focus-visible:ring-offset-0 data-[state=open]:border-white/[0.1] data-[state=open]:bg-white/[0.07] data-[state=open]:text-foreground"
+          >
             <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem asChild>
+        <DropdownMenuContent align="end" className="min-w-52 rounded-xl border-white/[0.1] bg-[#181A1E]/95 p-1.5 text-foreground shadow-[0_24px_60px_-20px_rgba(0,0,0,0.8)] backdrop-blur-xl">
+          <DropdownMenuItem asChild className={MENU_ITEM_CLASS}>
             <Link to="/users/$userId" params={{ userId: user.id }} className="flex cursor-default items-center gap-2">
               <Eye className="size-4" />
               {t("users.viewDetails")}
             </Link>
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setEditOpen(true)}>
+          <DropdownMenuItem className={MENU_ITEM_CLASS} onSelect={() => setEditOpen(true)}>
             {t("users.editRole")}
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setConfirm("reset")}>
+          <DropdownMenuItem className={MENU_ITEM_CLASS} onSelect={() => setConfirm("reset")}>
             {t("users.resetPassword")}
           </DropdownMenuItem>
-          <DropdownMenuSeparator />
+          <DropdownMenuSeparator className="bg-white/[0.08]" />
           {user.is_active ? (
             <DropdownMenuItem
-              className="text-destructive focus:text-destructive"
+              className={MENU_DANGER_ITEM_CLASS}
               onSelect={() => setConfirm("deactivate")}
             >
               {t("users.deactivate")}
             </DropdownMenuItem>
           ) : (
-            <DropdownMenuItem onSelect={() => setConfirm("reactivate")}>
+            <DropdownMenuItem className={MENU_ITEM_CLASS} onSelect={() => setConfirm("reactivate")}>
               {t("users.reactivate")}
             </DropdownMenuItem>
           )}

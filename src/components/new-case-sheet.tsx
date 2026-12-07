@@ -42,24 +42,27 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { NewClientSheet } from "@/components/new-client-sheet";
+import { useLocale } from "@/contexts/locale-context";
+import type { TranslationKey } from "@/i18n";
 
 interface NewCaseSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-const CASE_TYPE_LABELS: Record<CaseType, string> = {
-  property: "Property",
-  litigation: "Litigation",
-  corporate: "Corporate",
-  criminal_defence: "Criminal defence",
-  other: "Other",
+const CASE_TYPE_KEYS: Record<CaseType, TranslationKey> = {
+  property: "dashboard.type.property",
+  litigation: "dashboard.type.litigation",
+  corporate: "dashboard.type.corporate",
+  criminal_defence: "dashboard.type.criminalDefence",
+  other: "dashboard.type.other",
 };
 
 const FIELD_CLASS =
   "border-border bg-surface shadow-none focus-visible:ring-1 focus-visible:ring-white/15";
 
 export function NewCaseSheet({ open, onOpenChange }: NewCaseSheetProps) {
+  const { t } = useLocale();
   const queryClient = useQueryClient();
   const create = useServerFn(createCase);
   const fetchClients = useServerFn(listClientOptions);
@@ -101,7 +104,7 @@ export function NewCaseSheet({ open, onOpenChange }: NewCaseSheetProps) {
         },
       }),
     onSuccess: (result) => {
-      toast.success(`Matter created — ${result.case_ref}`);
+      toast.success(t("caseDetail.toast.created", { ref: result.case_ref }));
       queryClient.invalidateQueries({ queryKey: ["cases"] });
       queryClient.invalidateQueries({ queryKey: ["my-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["ops-dashboard"] });
@@ -110,7 +113,7 @@ export function NewCaseSheet({ open, onOpenChange }: NewCaseSheetProps) {
     },
     onError: (err: unknown) => {
       const message =
-        err instanceof Error ? err.message : "Could not create matter.";
+        err instanceof Error ? err.message : t("caseDetail.toast.createError");
       setFormError(message);
       toast.error(message);
     },
@@ -120,19 +123,19 @@ export function NewCaseSheet({ open, onOpenChange }: NewCaseSheetProps) {
     e.preventDefault();
     setFormError(null);
     if (!title.trim()) {
-      const message = "Title is required.";
+      const message = t("caseDetail.validation.title");
       setFormError(message);
       toast.error(message);
       return;
     }
     if (!clientId) {
-      const message = "Please select a client.";
+      const message = t("caseDetail.validation.client");
       setFormError(message);
       toast.error(message);
       return;
     }
     if (!caseType) {
-      const message = "Please select a matter type.";
+      const message = t("caseDetail.validation.type");
       setFormError(message);
       toast.error(message);
       return;
@@ -151,11 +154,9 @@ export function NewCaseSheet({ open, onOpenChange }: NewCaseSheetProps) {
       >
         <SheetContent className="flex w-full flex-col sm:max-w-md">
           <SheetHeader>
-            <SheetTitle>New matter</SheetTitle>
+            <SheetTitle>{t("cases.newMatter")}</SheetTitle>
             <SheetDescription>
-              A unique reference (CASE-YYYY-NNNN) and standard folders are
-              created automatically on save. Add stages and deadlines from the
-              matter Stages tab.
+              {t("caseDetail.newMatterDescription")}
             </SheetDescription>
           </SheetHeader>
 
@@ -164,19 +165,19 @@ export function NewCaseSheet({ open, onOpenChange }: NewCaseSheetProps) {
             className="flex flex-1 flex-col gap-4 overflow-y-auto px-1 py-4"
           >
             <div className="space-y-2">
-              <Label htmlFor="title">Title *</Label>
+              <Label htmlFor="title">{t("caseDetail.matterTitle")} *</Label>
               <Input
                 id="title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Property sale — 12 High Street"
+                placeholder={t("caseDetail.matterTitlePlaceholder")}
                 required
                 className={FIELD_CLASS}
               />
             </div>
 
             <div className="space-y-2">
-              <Label>Client *</Label>
+              <Label>{t("caseDetail.client")} *</Label>
               <Popover open={clientPopoverOpen} onOpenChange={setClientPopoverOpen}>
                 <PopoverTrigger asChild>
                   <Button
@@ -192,16 +193,16 @@ export function NewCaseSheet({ open, onOpenChange }: NewCaseSheetProps) {
                     <span className={cn(!selectedClient && "text-muted-foreground")}>
                       {selectedClient
                         ? `${selectedClient.full_name}${selectedClient.client_ref ? ` · ${selectedClient.client_ref}` : ""}`
-                        : "Select a client"}
+                        : t("caseDetail.selectClient")}
                     </span>
                     <ChevronsUpDown className="size-4 opacity-50" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
                   <Command>
-                    <CommandInput placeholder="Search clients…" />
+                    <CommandInput placeholder={t("caseDetail.searchClients")} />
                     <CommandList>
-                      <CommandEmpty>No clients found.</CommandEmpty>
+                      <CommandEmpty>{t("caseDetail.noClientsFound")}</CommandEmpty>
                       <CommandGroup>
                         {clients.map((c) => (
                           <CommandItem
@@ -214,7 +215,7 @@ export function NewCaseSheet({ open, onOpenChange }: NewCaseSheetProps) {
                           >
                             <Check
                               className={cn(
-                                "mr-2 size-4",
+                                "me-2 size-4",
                                 clientId === c.id ? "opacity-100" : "opacity-0",
                               )}
                             />
@@ -235,8 +236,8 @@ export function NewCaseSheet({ open, onOpenChange }: NewCaseSheetProps) {
                             setNewClientOpen(true);
                           }}
                         >
-                          <Plus className="mr-2 size-4" />
-                          Create new client
+                          <Plus className="me-2 size-4" />
+                          {t("caseDetail.createClient")}
                         </CommandItem>
                       </CommandGroup>
                     </CommandList>
@@ -246,7 +247,7 @@ export function NewCaseSheet({ open, onOpenChange }: NewCaseSheetProps) {
             </div>
 
             <div className="space-y-2">
-              <Label>Matter type *</Label>
+              <Label>{t("caseDetail.matterType")} *</Label>
               <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -258,20 +259,20 @@ export function NewCaseSheet({ open, onOpenChange }: NewCaseSheetProps) {
                     )}
                   >
                     <span className={cn(!caseType && "text-muted-foreground")}>
-                      {caseType ? CASE_TYPE_LABELS[caseType] : "Select a matter type"}
+                      {caseType ? t(CASE_TYPE_KEYS[caseType]) : t("caseDetail.selectMatterType")}
                     </span>
                     <ChevronDown className="size-4 opacity-50" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-[var(--radix-dropdown-menu-trigger-width)]">
-                  {CASE_TYPES.map((t) => (
+                  {CASE_TYPES.map((type) => (
                     <DropdownMenuItem
-                      key={t}
-                      onSelect={() => setCaseType(t)}
+                      key={type}
+                      onSelect={() => setCaseType(type)}
                       className="justify-between gap-2"
                     >
-                      {CASE_TYPE_LABELS[t]}
-                      {caseType === t ? <Check className="size-4 shrink-0" /> : null}
+                      {t(CASE_TYPE_KEYS[type])}
+                      {caseType === type ? <Check className="size-4 shrink-0" /> : null}
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuContent>
@@ -292,10 +293,10 @@ export function NewCaseSheet({ open, onOpenChange }: NewCaseSheetProps) {
                 onClick={() => onOpenChange(false)}
                 disabled={mutation.isPending}
               >
-                Cancel
+                {t("users.cancel")}
               </Button>
               <Button type="submit" className="flex-1" disabled={mutation.isPending}>
-                {mutation.isPending ? "Saving…" : "Save matter"}
+                {mutation.isPending ? t("caseDetail.saving") : t("caseDetail.saveMatter")}
               </Button>
             </SheetFooter>
           </form>
