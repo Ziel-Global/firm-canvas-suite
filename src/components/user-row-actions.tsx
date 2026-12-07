@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { MoreHorizontal } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Eye, MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -139,6 +140,12 @@ export function UserRowActions({ user, t }: { user: ProfileRow; t: (key: Transla
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem asChild>
+            <Link to="/users/$userId" params={{ userId: user.id }} className="flex cursor-default items-center gap-2">
+              <Eye className="size-4" />
+              {t("users.viewDetails")}
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setEditOpen(true)}>
             {t("users.editDetails")}
           </DropdownMenuItem>

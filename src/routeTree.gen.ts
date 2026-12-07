@@ -9,108 +9,39 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as UsersRouteImport } from './routes/users'
-import { Route as TasksRouteImport } from './routes/tasks'
-import { Route as SettingsRouteImport } from './routes/settings'
-import { Route as ReportsRouteImport } from './routes/reports'
-import { Route as ProfileRouteImport } from './routes/profile'
-import { Route as PortalRouteImport } from './routes/portal'
-import { Route as KnowledgeBaseRouteImport } from './routes/knowledge-base'
-import { Route as DocumentsRouteImport } from './routes/documents'
-import { Route as ClientsRouteImport } from './routes/clients'
-import { Route as CasesRouteImport } from './routes/cases'
-import { Route as CalendarRouteImport } from './routes/calendar'
-import { Route as BootstrapRouteImport } from './routes/bootstrap'
-import { Route as BillingRouteImport } from './routes/billing'
-import { Route as AuthRouteImport } from './routes/auth'
-import { Route as ApprovalsRouteImport } from './routes/approvals'
-import { Route as AiLabRouteImport } from './routes/ai-lab'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AiLabRouteImport } from './routes/ai-lab'
+import { Route as ApprovalsRouteImport } from './routes/approvals'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BillingRouteImport } from './routes/billing'
+import { Route as BootstrapRouteImport } from './routes/bootstrap'
+import { Route as CalendarRouteImport } from './routes/calendar'
+import { Route as CasesRouteImport } from './routes/cases'
+import { Route as ClientsRouteImport } from './routes/clients'
+import { Route as DocumentsRouteImport } from './routes/documents'
+import { Route as KnowledgeBaseRouteImport } from './routes/knowledge-base'
+import { Route as PortalRouteImport } from './routes/portal'
+import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as ReportsRouteImport } from './routes/reports'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as TasksRouteImport } from './routes/tasks'
+import { Route as UsersRouteImport } from './routes/users'
+import { Route as ApprovalsApprovalIdRouteImport } from './routes/approvals_.$approvalId'
+import { Route as BillingInvoiceIdRouteImport } from './routes/billing_.$invoiceId'
+import { Route as CasesCaseIdRouteImport } from './routes/cases_.$caseId'
+import { Route as ClientsClientIdRouteImport } from './routes/clients_.$clientId'
 import { Route as PortalIndexRouteImport } from './routes/portal.index'
 import { Route as PortalInvoicesRouteImport } from './routes/portal.invoices'
-import { Route as ClientsClientIdRouteImport } from './routes/clients_.$clientId'
-import { Route as CasesCaseIdRouteImport } from './routes/cases_.$caseId'
-import { Route as BillingInvoiceIdRouteImport } from './routes/billing_.$invoiceId'
-import { Route as ApprovalsApprovalIdRouteImport } from './routes/approvals_.$approvalId'
-import { Route as PortalInvoicesInvoiceIdRouteImport } from './routes/portal.invoices.$invoiceId'
+import { Route as UsersUserIdRouteImport } from './routes/users_.$userId'
 import { Route as PortalCasesCaseIdRouteImport } from './routes/portal.cases.$caseId'
-import { Route as ApiPublicHooksSendMorningDigestRouteImport } from './routes/api/public/hooks/send-morning-digest'
-import { Route as ApiPublicHooksProcessRemindersRouteImport } from './routes/api/public/hooks/process-reminders'
+import { Route as PortalInvoicesInvoiceIdRouteImport } from './routes/portal.invoices.$invoiceId'
 import { Route as ApiPublicHooksEscalateOverdueStagesRouteImport } from './routes/api/public/hooks/escalate-overdue-stages'
+import { Route as ApiPublicHooksProcessRemindersRouteImport } from './routes/api/public/hooks/process-reminders'
+import { Route as ApiPublicHooksSendMorningDigestRouteImport } from './routes/api/public/hooks/send-morning-digest'
 
-const UsersRoute = UsersRouteImport.update({
-  id: '/users',
-  path: '/users',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TasksRoute = TasksRouteImport.update({
-  id: '/tasks',
-  path: '/tasks',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SettingsRoute = SettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ReportsRoute = ReportsRouteImport.update({
-  id: '/reports',
-  path: '/reports',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProfileRoute = ProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PortalRoute = PortalRouteImport.update({
-  id: '/portal',
-  path: '/portal',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const KnowledgeBaseRoute = KnowledgeBaseRouteImport.update({
-  id: '/knowledge-base',
-  path: '/knowledge-base',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DocumentsRoute = DocumentsRouteImport.update({
-  id: '/documents',
-  path: '/documents',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ClientsRoute = ClientsRouteImport.update({
-  id: '/clients',
-  path: '/clients',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CasesRoute = CasesRouteImport.update({
-  id: '/cases',
-  path: '/cases',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CalendarRoute = CalendarRouteImport.update({
-  id: '/calendar',
-  path: '/calendar',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BootstrapRoute = BootstrapRouteImport.update({
-  id: '/bootstrap',
-  path: '/bootstrap',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BillingRoute = BillingRouteImport.update({
-  id: '/billing',
-  path: '/billing',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthRoute = AuthRouteImport.update({
-  id: '/auth',
-  path: '/auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApprovalsRoute = ApprovalsRouteImport.update({
-  id: '/approvals',
-  path: '/approvals',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AiLabRoute = AiLabRouteImport.update({
@@ -118,9 +49,99 @@ const AiLabRoute = AiLabRouteImport.update({
   path: '/ai-lab',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const ApprovalsRoute = ApprovalsRouteImport.update({
+  id: '/approvals',
+  path: '/approvals',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BillingRoute = BillingRouteImport.update({
+  id: '/billing',
+  path: '/billing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BootstrapRoute = BootstrapRouteImport.update({
+  id: '/bootstrap',
+  path: '/bootstrap',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CalendarRoute = CalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CasesRoute = CasesRouteImport.update({
+  id: '/cases',
+  path: '/cases',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClientsRoute = ClientsRouteImport.update({
+  id: '/clients',
+  path: '/clients',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocumentsRoute = DocumentsRouteImport.update({
+  id: '/documents',
+  path: '/documents',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KnowledgeBaseRoute = KnowledgeBaseRouteImport.update({
+  id: '/knowledge-base',
+  path: '/knowledge-base',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PortalRoute = PortalRouteImport.update({
+  id: '/portal',
+  path: '/portal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportsRoute = ReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TasksRoute = TasksRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UsersRoute = UsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApprovalsApprovalIdRoute = ApprovalsApprovalIdRouteImport.update({
+  id: '/approvals_/$approvalId',
+  path: '/approvals/$approvalId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BillingInvoiceIdRoute = BillingInvoiceIdRouteImport.update({
+  id: '/billing_/$invoiceId',
+  path: '/billing/$invoiceId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CasesCaseIdRoute = CasesCaseIdRouteImport.update({
+  id: '/cases_/$caseId',
+  path: '/cases/$caseId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClientsClientIdRoute = ClientsClientIdRouteImport.update({
+  id: '/clients_/$clientId',
+  path: '/clients/$clientId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PortalIndexRoute = PortalIndexRouteImport.update({
@@ -133,40 +154,25 @@ const PortalInvoicesRoute = PortalInvoicesRouteImport.update({
   path: '/invoices',
   getParentRoute: () => PortalRoute,
 } as any)
-const ClientsClientIdRoute = ClientsClientIdRouteImport.update({
-  id: '/clients_/$clientId',
-  path: '/clients/$clientId',
+const UsersUserIdRoute = UsersUserIdRouteImport.update({
+  id: '/users_/$userId',
+  path: '/users/$userId',
   getParentRoute: () => rootRouteImport,
-} as any)
-const CasesCaseIdRoute = CasesCaseIdRouteImport.update({
-  id: '/cases_/$caseId',
-  path: '/cases/$caseId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BillingInvoiceIdRoute = BillingInvoiceIdRouteImport.update({
-  id: '/billing_/$invoiceId',
-  path: '/billing/$invoiceId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApprovalsApprovalIdRoute = ApprovalsApprovalIdRouteImport.update({
-  id: '/approvals_/$approvalId',
-  path: '/approvals/$approvalId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PortalInvoicesInvoiceIdRoute = PortalInvoicesInvoiceIdRouteImport.update({
-  id: '/$invoiceId',
-  path: '/$invoiceId',
-  getParentRoute: () => PortalInvoicesRoute,
 } as any)
 const PortalCasesCaseIdRoute = PortalCasesCaseIdRouteImport.update({
   id: '/cases/$caseId',
   path: '/cases/$caseId',
   getParentRoute: () => PortalRoute,
 } as any)
-const ApiPublicHooksSendMorningDigestRoute =
-  ApiPublicHooksSendMorningDigestRouteImport.update({
-    id: '/api/public/hooks/send-morning-digest',
-    path: '/api/public/hooks/send-morning-digest',
+const PortalInvoicesInvoiceIdRoute = PortalInvoicesInvoiceIdRouteImport.update({
+  id: '/$invoiceId',
+  path: '/$invoiceId',
+  getParentRoute: () => PortalInvoicesRoute,
+} as any)
+const ApiPublicHooksEscalateOverdueStagesRoute =
+  ApiPublicHooksEscalateOverdueStagesRouteImport.update({
+    id: '/api/public/hooks/escalate-overdue-stages',
+    path: '/api/public/hooks/escalate-overdue-stages',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicHooksProcessRemindersRoute =
@@ -175,10 +181,10 @@ const ApiPublicHooksProcessRemindersRoute =
     path: '/api/public/hooks/process-reminders',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiPublicHooksEscalateOverdueStagesRoute =
-  ApiPublicHooksEscalateOverdueStagesRouteImport.update({
-    id: '/api/public/hooks/escalate-overdue-stages',
-    path: '/api/public/hooks/escalate-overdue-stages',
+const ApiPublicHooksSendMorningDigestRoute =
+  ApiPublicHooksSendMorningDigestRouteImport.update({
+    id: '/api/public/hooks/send-morning-digest',
+    path: '/api/public/hooks/send-morning-digest',
     getParentRoute: () => rootRouteImport,
   } as any)
 
@@ -205,6 +211,7 @@ export interface FileRoutesByFullPath {
   '/cases/$caseId': typeof CasesCaseIdRoute
   '/clients/$clientId': typeof ClientsClientIdRoute
   '/portal/invoices': typeof PortalInvoicesRouteWithChildren
+  '/users/$userId': typeof UsersUserIdRoute
   '/portal/': typeof PortalIndexRoute
   '/portal/cases/$caseId': typeof PortalCasesCaseIdRoute
   '/portal/invoices/$invoiceId': typeof PortalInvoicesInvoiceIdRoute
@@ -234,6 +241,7 @@ export interface FileRoutesByTo {
   '/cases/$caseId': typeof CasesCaseIdRoute
   '/clients/$clientId': typeof ClientsClientIdRoute
   '/portal/invoices': typeof PortalInvoicesRouteWithChildren
+  '/users/$userId': typeof UsersUserIdRoute
   '/portal': typeof PortalIndexRoute
   '/portal/cases/$caseId': typeof PortalCasesCaseIdRoute
   '/portal/invoices/$invoiceId': typeof PortalInvoicesInvoiceIdRoute
@@ -265,6 +273,7 @@ export interface FileRoutesById {
   '/cases_/$caseId': typeof CasesCaseIdRoute
   '/clients_/$clientId': typeof ClientsClientIdRoute
   '/portal/invoices': typeof PortalInvoicesRouteWithChildren
+  '/users_/$userId': typeof UsersUserIdRoute
   '/portal/': typeof PortalIndexRoute
   '/portal/cases/$caseId': typeof PortalCasesCaseIdRoute
   '/portal/invoices/$invoiceId': typeof PortalInvoicesInvoiceIdRoute
@@ -297,6 +306,7 @@ export interface FileRouteTypes {
     | '/cases/$caseId'
     | '/clients/$clientId'
     | '/portal/invoices'
+    | '/users/$userId'
     | '/portal/'
     | '/portal/cases/$caseId'
     | '/portal/invoices/$invoiceId'
@@ -326,6 +336,7 @@ export interface FileRouteTypes {
     | '/cases/$caseId'
     | '/clients/$clientId'
     | '/portal/invoices'
+    | '/users/$userId'
     | '/portal'
     | '/portal/cases/$caseId'
     | '/portal/invoices/$invoiceId'
@@ -356,6 +367,7 @@ export interface FileRouteTypes {
     | '/cases_/$caseId'
     | '/clients_/$clientId'
     | '/portal/invoices'
+    | '/users_/$userId'
     | '/portal/'
     | '/portal/cases/$caseId'
     | '/portal/invoices/$invoiceId'
@@ -386,6 +398,7 @@ export interface RootRouteChildren {
   BillingInvoiceIdRoute: typeof BillingInvoiceIdRoute
   CasesCaseIdRoute: typeof CasesCaseIdRoute
   ClientsClientIdRoute: typeof ClientsClientIdRoute
+  UsersUserIdRoute: typeof UsersUserIdRoute
   ApiPublicHooksEscalateOverdueStagesRoute: typeof ApiPublicHooksEscalateOverdueStagesRoute
   ApiPublicHooksProcessRemindersRoute: typeof ApiPublicHooksProcessRemindersRoute
   ApiPublicHooksSendMorningDigestRoute: typeof ApiPublicHooksSendMorningDigestRoute
@@ -393,109 +406,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/users': {
-      id: '/users'
-      path: '/users'
-      fullPath: '/users'
-      preLoaderRoute: typeof UsersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/tasks': {
-      id: '/tasks'
-      path: '/tasks'
-      fullPath: '/tasks'
-      preLoaderRoute: typeof TasksRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/settings': {
-      id: '/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof SettingsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reports': {
-      id: '/reports'
-      path: '/reports'
-      fullPath: '/reports'
-      preLoaderRoute: typeof ReportsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/profile': {
-      id: '/profile'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof ProfileRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/portal': {
-      id: '/portal'
-      path: '/portal'
-      fullPath: '/portal'
-      preLoaderRoute: typeof PortalRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/knowledge-base': {
-      id: '/knowledge-base'
-      path: '/knowledge-base'
-      fullPath: '/knowledge-base'
-      preLoaderRoute: typeof KnowledgeBaseRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/documents': {
-      id: '/documents'
-      path: '/documents'
-      fullPath: '/documents'
-      preLoaderRoute: typeof DocumentsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/clients': {
-      id: '/clients'
-      path: '/clients'
-      fullPath: '/clients'
-      preLoaderRoute: typeof ClientsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/cases': {
-      id: '/cases'
-      path: '/cases'
-      fullPath: '/cases'
-      preLoaderRoute: typeof CasesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/calendar': {
-      id: '/calendar'
-      path: '/calendar'
-      fullPath: '/calendar'
-      preLoaderRoute: typeof CalendarRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/bootstrap': {
-      id: '/bootstrap'
-      path: '/bootstrap'
-      fullPath: '/bootstrap'
-      preLoaderRoute: typeof BootstrapRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/billing': {
-      id: '/billing'
-      path: '/billing'
-      fullPath: '/billing'
-      preLoaderRoute: typeof BillingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/approvals': {
-      id: '/approvals'
-      path: '/approvals'
-      fullPath: '/approvals'
-      preLoaderRoute: typeof ApprovalsRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ai-lab': {
@@ -505,11 +420,137 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AiLabRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/approvals': {
+      id: '/approvals'
+      path: '/approvals'
+      fullPath: '/approvals'
+      preLoaderRoute: typeof ApprovalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/billing': {
+      id: '/billing'
+      path: '/billing'
+      fullPath: '/billing'
+      preLoaderRoute: typeof BillingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bootstrap': {
+      id: '/bootstrap'
+      path: '/bootstrap'
+      fullPath: '/bootstrap'
+      preLoaderRoute: typeof BootstrapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/calendar': {
+      id: '/calendar'
+      path: '/calendar'
+      fullPath: '/calendar'
+      preLoaderRoute: typeof CalendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cases': {
+      id: '/cases'
+      path: '/cases'
+      fullPath: '/cases'
+      preLoaderRoute: typeof CasesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clients': {
+      id: '/clients'
+      path: '/clients'
+      fullPath: '/clients'
+      preLoaderRoute: typeof ClientsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/documents': {
+      id: '/documents'
+      path: '/documents'
+      fullPath: '/documents'
+      preLoaderRoute: typeof DocumentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/knowledge-base': {
+      id: '/knowledge-base'
+      path: '/knowledge-base'
+      fullPath: '/knowledge-base'
+      preLoaderRoute: typeof KnowledgeBaseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/portal': {
+      id: '/portal'
+      path: '/portal'
+      fullPath: '/portal'
+      preLoaderRoute: typeof PortalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reports': {
+      id: '/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof ReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tasks': {
+      id: '/tasks'
+      path: '/tasks'
+      fullPath: '/tasks'
+      preLoaderRoute: typeof TasksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/users': {
+      id: '/users'
+      path: '/users'
+      fullPath: '/users'
+      preLoaderRoute: typeof UsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/approvals_/$approvalId': {
+      id: '/approvals_/$approvalId'
+      path: '/approvals/$approvalId'
+      fullPath: '/approvals/$approvalId'
+      preLoaderRoute: typeof ApprovalsApprovalIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/billing_/$invoiceId': {
+      id: '/billing_/$invoiceId'
+      path: '/billing/$invoiceId'
+      fullPath: '/billing/$invoiceId'
+      preLoaderRoute: typeof BillingInvoiceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cases_/$caseId': {
+      id: '/cases_/$caseId'
+      path: '/cases/$caseId'
+      fullPath: '/cases/$caseId'
+      preLoaderRoute: typeof CasesCaseIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clients_/$clientId': {
+      id: '/clients_/$clientId'
+      path: '/clients/$clientId'
+      fullPath: '/clients/$clientId'
+      preLoaderRoute: typeof ClientsClientIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/portal/': {
@@ -526,40 +567,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PortalInvoicesRouteImport
       parentRoute: typeof PortalRoute
     }
-    '/clients_/$clientId': {
-      id: '/clients_/$clientId'
-      path: '/clients/$clientId'
-      fullPath: '/clients/$clientId'
-      preLoaderRoute: typeof ClientsClientIdRouteImport
+    '/users_/$userId': {
+      id: '/users_/$userId'
+      path: '/users/$userId'
+      fullPath: '/users/$userId'
+      preLoaderRoute: typeof UsersUserIdRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/cases_/$caseId': {
-      id: '/cases_/$caseId'
-      path: '/cases/$caseId'
-      fullPath: '/cases/$caseId'
-      preLoaderRoute: typeof CasesCaseIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/billing_/$invoiceId': {
-      id: '/billing_/$invoiceId'
-      path: '/billing/$invoiceId'
-      fullPath: '/billing/$invoiceId'
-      preLoaderRoute: typeof BillingInvoiceIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/approvals_/$approvalId': {
-      id: '/approvals_/$approvalId'
-      path: '/approvals/$approvalId'
-      fullPath: '/approvals/$approvalId'
-      preLoaderRoute: typeof ApprovalsApprovalIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/portal/invoices/$invoiceId': {
-      id: '/portal/invoices/$invoiceId'
-      path: '/$invoiceId'
-      fullPath: '/portal/invoices/$invoiceId'
-      preLoaderRoute: typeof PortalInvoicesInvoiceIdRouteImport
-      parentRoute: typeof PortalInvoicesRoute
     }
     '/portal/cases/$caseId': {
       id: '/portal/cases/$caseId'
@@ -568,11 +581,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PortalCasesCaseIdRouteImport
       parentRoute: typeof PortalRoute
     }
-    '/api/public/hooks/send-morning-digest': {
-      id: '/api/public/hooks/send-morning-digest'
-      path: '/api/public/hooks/send-morning-digest'
-      fullPath: '/api/public/hooks/send-morning-digest'
-      preLoaderRoute: typeof ApiPublicHooksSendMorningDigestRouteImport
+    '/portal/invoices/$invoiceId': {
+      id: '/portal/invoices/$invoiceId'
+      path: '/$invoiceId'
+      fullPath: '/portal/invoices/$invoiceId'
+      preLoaderRoute: typeof PortalInvoicesInvoiceIdRouteImport
+      parentRoute: typeof PortalInvoicesRoute
+    }
+    '/api/public/hooks/escalate-overdue-stages': {
+      id: '/api/public/hooks/escalate-overdue-stages'
+      path: '/api/public/hooks/escalate-overdue-stages'
+      fullPath: '/api/public/hooks/escalate-overdue-stages'
+      preLoaderRoute: typeof ApiPublicHooksEscalateOverdueStagesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/hooks/process-reminders': {
@@ -582,11 +602,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksProcessRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/hooks/escalate-overdue-stages': {
-      id: '/api/public/hooks/escalate-overdue-stages'
-      path: '/api/public/hooks/escalate-overdue-stages'
-      fullPath: '/api/public/hooks/escalate-overdue-stages'
-      preLoaderRoute: typeof ApiPublicHooksEscalateOverdueStagesRouteImport
+    '/api/public/hooks/send-morning-digest': {
+      id: '/api/public/hooks/send-morning-digest'
+      path: '/api/public/hooks/send-morning-digest'
+      fullPath: '/api/public/hooks/send-morning-digest'
+      preLoaderRoute: typeof ApiPublicHooksSendMorningDigestRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -641,6 +661,7 @@ const rootRouteChildren: RootRouteChildren = {
   BillingInvoiceIdRoute: BillingInvoiceIdRoute,
   CasesCaseIdRoute: CasesCaseIdRoute,
   ClientsClientIdRoute: ClientsClientIdRoute,
+  UsersUserIdRoute: UsersUserIdRoute,
   ApiPublicHooksEscalateOverdueStagesRoute:
     ApiPublicHooksEscalateOverdueStagesRoute,
   ApiPublicHooksProcessRemindersRoute: ApiPublicHooksProcessRemindersRoute,

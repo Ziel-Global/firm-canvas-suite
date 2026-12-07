@@ -32,6 +32,54 @@ export const listProfiles = createServerFn({ method: "GET" })
     return (data ?? []) as ProfileRow[];
   });
 
+export interface UserDetailRow extends ProfileRow {
+  email: string | null;
+  two_factor_enabled: boolean;
+  last_sign_in_at: string | null;
+  email_confirmed_at: string | null;
+}
+
+/** Fetch full staff account details for the Super Admin user detail page. */
+export const getUserDetails = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: { userId: string }) => {
+    if (!input?.userId) throw new Error("User ID required.");
+    return input;
+  })
+  .handler(async ({ data, context }): Promise<UserDetailRow> => {
+    const { supabase, userId } = context;
+    const { data: actor, error: actorError } = await supabase
+      .from("profiles")
+      .select("role, is_active")
+      .eq("id", userId)
+      .maybeSingle();
+    if (actorError) throw new Error(actorError.message);
+    if (actor?.role !== "super_admin" || !actor.is_active) {
+      throw new Error("Only an active Super Admin can view user details.");
+    }
+
+    const { data: profile, error } = await supabase
+      .from("profiles")
+      .select("id, full_name, role, phone, is_active, created_at, two_factor_enabled")
+      .eq("id", data.userId)
+      .neq("role", "client")
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!profile) throw new Error("User not found.");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: auth, error: authError } = await supabaseAdmin.auth.admin.getUserById(data.userId);
+    if (authError) throw new Error(authError.message);
+
+    return {
+      ...(profile as ProfileRow),
+      email: auth.user.email ?? null,
+      two_factor_enabled: Boolean(profile.two_factor_enabled),
+      last_sign_in_at: auth.user.last_sign_in_at ?? null,
+      email_confirmed_at: auth.user.email_confirmed_at ?? null,
+    };
+  });
+
 const ASSIGNABLE_ROLES = [
   "super_admin",
   "admin",

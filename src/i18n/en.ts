@@ -1006,6 +1006,24 @@ export const en = {
   "profile.passwordLength": "Password must be at least 8 characters",
   "profile.toast.updated": "Profile updated",
   "profile.toast.passwordUpdated": "Password updated",
+
+  "users.viewDetails": "User details",
+  "users.details.back": "Back to users",
+  "users.details.loadError": "Couldn’t load user details",
+  "users.details.notFound": "This user could not be found.",
+  "users.details.eyebrow": "Staff account",
+  "users.details.unnamed": "Unnamed user",
+  "users.details.accountDetails": "Account details",
+  "users.details.createdAt": "Account created",
+  "users.details.lastSignIn": "Last sign-in",
+  "users.details.never": "Never",
+  "users.details.emailVerification": "Email verification",
+  "users.details.verified": "Verified",
+  "users.details.unverified": "Not verified",
+  "users.details.twoFactor": "Two-factor authentication",
+  "users.details.enabled": "Enabled",
+  "users.details.disabled": "Disabled",
+  "users.details.userId": "User ID",
 } as const;
 
 export type TranslationKey = keyof typeof en;
