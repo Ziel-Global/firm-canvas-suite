@@ -1378,12 +1378,21 @@ export const en = {
   "notifications.stagePastDeadline": "Stage “{stage}” is {days} days past its deadline on {matter}.",
   "demo.welcomeEyebrow": "Welcome to Verdio",
   "demo.welcomeTitle": "A clearer view of modern legal operations",
-  "demo.welcomeDescription": "You’re exploring a demo of a generic law firm management system. This workspace uses sample data, and its workflows, roles, and branding can be tailored to your firm’s requirements.",
+  "demo.welcomeDescription": "This is a demo of a generic law firm management system, populated with sample data. Workflows, roles, and branding can all be tailored to your firm’s requirements.",
   "demo.sampleData": "Sample data",
   "demo.configurableWorkflows": "Flexible workflows",
   "demo.firmSpecific": "Built for your firm",
-  "demo.welcomeFootnote": "Take a look around. This demo is designed to show what can be shaped around your team.",
+  "demo.sampleDataDetail": "Explore instantly",
+  "demo.flexibleDetail": "Work your way",
+  "demo.firmSpecificDetail": "Built around your needs",
+  "demo.maybeLater": "Maybe later",
   "demo.explore": "Explore the demo",
+  "demo.previewTitle": "Good morning",
+  "demo.previewSubtitle": "Here’s what’s happening today.",
+  "demo.previewMatters": "Active matters",
+  "demo.previewDeadlines": "Upcoming deadlines",
+  "demo.previewActivity": "Recent activity",
+  "demo.previewUpdated": "Updated just now",
 } as const;
 
 export type TranslationKey = keyof typeof en;
