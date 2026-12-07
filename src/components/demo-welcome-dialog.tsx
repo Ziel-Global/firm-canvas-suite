@@ -51,13 +51,11 @@ export function DemoWelcomeDialog() {
         <div className="grid min-h-[430px] md:grid-cols-[1.08fr_0.92fr]">
           <section className="flex flex-col px-5 pb-5 pt-5 sm:px-7 sm:pb-7 sm:pt-7 lg:px-8">
             <div className="mb-7 flex items-center gap-2.5 sm:mb-8">
-              <span className="flex size-9 items-center justify-center overflow-hidden">
-                <img
-                  src="/verdio-ribbon-mark.png"
-                  alt=""
-                  className="size-9 scale-[2.75] object-contain brightness-0"
-                />
-              </span>
+              <img
+                src="/favicon.png"
+                alt=""
+                className="size-10 rounded-full ring-1 ring-black/10"
+              />
               <span className="text-xl font-semibold tracking-[-0.035em] text-[#171819]">
                 Verdio
               </span>
@@ -128,7 +126,7 @@ function DemoPreview({ t }: { t: (key: "demo.previewTitle" | "demo.previewSubtit
         <div className="grid min-h-[270px] grid-cols-[76px_1fr] overflow-hidden rounded-xl border border-white/[0.07] bg-[#121315]">
           <div className="border-e border-white/[0.06] bg-white/[0.018] p-2.5">
             <div className="mb-6 flex items-center gap-1 text-[9px] font-semibold text-white/80">
-              <img src="/verdio-ribbon-mark.png" alt="" className="size-5 scale-[2.75] object-contain invert" />
+              <img src="/favicon.png" alt="" className="size-5 rounded-full" />
               Verdio
             </div>
             <div className="space-y-3 text-[8px] text-white/40">
