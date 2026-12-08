@@ -1308,7 +1308,6 @@ export type Database = {
           created_by: string | null
           default_hourly_rate: number | null
           full_name: string | null
-          full_name_ar: string | null
           id: string
           is_active: boolean | null
           phone: string | null
@@ -1320,7 +1319,6 @@ export type Database = {
           created_by?: string | null
           default_hourly_rate?: number | null
           full_name?: string | null
-          full_name_ar?: string | null
           id: string
           is_active?: boolean | null
           phone?: string | null
@@ -1332,7 +1330,6 @@ export type Database = {
           created_by?: string | null
           default_hourly_rate?: number | null
           full_name?: string | null
-          full_name_ar?: string | null
           id?: string
           is_active?: boolean | null
           phone?: string | null

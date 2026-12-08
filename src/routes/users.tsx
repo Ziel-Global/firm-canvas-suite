@@ -105,7 +105,6 @@ function UsersPage() {
       const matchesSearch =
         q === "" ||
         (r.full_name ?? "").toLowerCase().includes(q) ||
-        (r.full_name_ar ?? "").toLowerCase().includes(q) ||
         (r.phone ?? "").toLowerCase().includes(q);
       return matchesRole && matchesSearch;
     });
@@ -293,10 +292,10 @@ function UsersPage() {
                       <TableCell className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
                           <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-[11px] font-semibold tracking-wide text-foreground/90">
-                            {initials(locale === "ar" ? u.full_name_ar : u.full_name)}
+                            {initials(u.full_name)}
                           </div>
-                          <span className="font-medium tracking-tight text-foreground" dir={locale === "ar" ? "rtl" : "ltr"}>
-                            {(locale === "ar" ? u.full_name_ar : u.full_name) ?? "—"}
+                          <span className="font-medium tracking-tight text-foreground">
+                            {u.full_name ?? "—"}
                           </span>
                         </div>
                       </TableCell>
@@ -338,7 +337,7 @@ function UsersPage() {
                         {formatDate(u.created_at, tag)}
                       </TableCell>
                       <TableCell>
-                          <UserRowActions user={{ ...u, full_name: locale === "ar" ? u.full_name_ar : u.full_name }} t={t} />
+                        <UserRowActions user={u} t={t} />
                       </TableCell>
                     </TableRow>
                   ))}

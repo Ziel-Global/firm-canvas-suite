@@ -35,16 +35,16 @@ const ROLE_LABEL_KEYS: Record<string, TranslationKey> = {
 
 export function TopBar({ title, className }: TopBarProps) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { t, locale } = useLocale();
+  const { t } = useLocale();
   const sectionTitle = title ?? t(titleKeyForPath(pathname));
   const { profile, user, role } = useAuth();
   const { openMobile } = useAppSidebar();
 
   const displayName =
-    (locale === "ar" ? profile?.full_name_ar : profile?.full_name)?.trim() ||
+    profile?.full_name?.trim() ||
     user?.email?.split("@")[0] ||
     t("shell.account");
-  const initials = userInitials(locale === "ar" ? profile?.full_name_ar : profile?.full_name, user?.email);
+  const initials = userInitials(profile?.full_name, user?.email);
   const roleKey = role ? ROLE_LABEL_KEYS[role] : null;
 
   return (

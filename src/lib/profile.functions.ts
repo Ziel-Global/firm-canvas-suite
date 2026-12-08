@@ -6,7 +6,6 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 export interface MyProfile {
   id: string;
   fullName: string | null;
-  fullNameArabic: string | null;
   email: string | null;
   phone: string | null;
   role: string;
@@ -27,7 +26,7 @@ export const getMyProfile = createServerFn({ method: "GET" })
     const { data: profile, error } = await supabase
       .from("profiles")
       .select(
-        "id, full_name, full_name_ar, role, phone, is_active, two_factor_enabled, created_at",
+        "id, full_name, role, phone, is_active, two_factor_enabled, created_at",
       )
       .eq("id", userId)
       .maybeSingle();
@@ -41,7 +40,6 @@ export const getMyProfile = createServerFn({ method: "GET" })
     return {
       id: profile.id as string,
       fullName: (profile.full_name as string | null) ?? null,
-      fullNameArabic: (profile.full_name_ar as string | null) ?? null,
       email: authUser.user?.email ?? null,
       phone: (profile.phone as string | null) ?? null,
       role: profile.role as string,
@@ -53,7 +51,6 @@ export const getMyProfile = createServerFn({ method: "GET" })
 
 const updateSchema = z.object({
   fullName: z.string().trim().min(1, "Full name is required").max(120),
-  fullNameArabic: z.string().trim().min(1, "Arabic full name is required").max(120),
   phone: z.string().trim().max(40).optional().or(z.literal("")),
 });
 
@@ -71,7 +68,6 @@ export const updateMyProfile = createServerFn({ method: "POST" })
       .from("profiles")
       .update({
         full_name: data.fullName,
-        full_name_ar: data.fullNameArabic,
         phone: data.phone ? data.phone : null,
       })
       .eq("id", userId);
@@ -80,7 +76,7 @@ export const updateMyProfile = createServerFn({ method: "POST" })
     const { data: profile, error: readErr } = await supabase
       .from("profiles")
       .select(
-        "id, full_name, full_name_ar, role, phone, is_active, two_factor_enabled, created_at",
+        "id, full_name, role, phone, is_active, two_factor_enabled, created_at",
       )
       .eq("id", userId)
       .maybeSingle();
@@ -92,7 +88,6 @@ export const updateMyProfile = createServerFn({ method: "POST" })
     return {
       id: profile.id as string,
       fullName: (profile.full_name as string | null) ?? null,
-      fullNameArabic: (profile.full_name_ar as string | null) ?? null,
       email: authUser.user?.email ?? null,
       phone: (profile.phone as string | null) ?? null,
       role: profile.role as string,

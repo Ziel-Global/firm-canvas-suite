@@ -18,7 +18,6 @@ import { SESSION_TIMEOUT_CHANGED_EVENT } from "@/lib/firm-settings-events";
 interface Profile {
   id: string;
   full_name: string | null;
-  full_name_ar: string | null;
   role: AppRole;
   is_active: boolean;
   two_factor_enabled: boolean;
@@ -79,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       const { data: row } = await supabase
         .from("profiles")
-        .select("id, full_name, full_name_ar, role, is_active, two_factor_enabled, phone")
+        .select("id, full_name, role, is_active, two_factor_enabled, phone")
         .eq("id", uid)
         .maybeSingle();
       setProfile((row as Profile | null) ?? null);
@@ -94,7 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async function loadProfile(uid: string) {
       const { data } = await supabase
         .from("profiles")
-        .select("id, full_name, full_name_ar, role, is_active, two_factor_enabled, phone")
+        .select("id, full_name, role, is_active, two_factor_enabled, phone")
         .eq("id", uid)
         .maybeSingle();
       return data as Profile | null;
