@@ -12,31 +12,6 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.5"
   }
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
-  }
   public: {
     Tables: {
       activity_log: {
@@ -48,6 +23,7 @@ export type Database = {
           detail: Json | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           action?: string | null
           actor_id?: string | null
@@ -86,6 +62,7 @@ export type Database = {
           requested_by: string | null
           status: string | null
         }
+        ComputedFields: never
         Insert: {
           case_id?: string | null
           completed_at?: string | null
@@ -119,6 +96,7 @@ export type Database = {
           created_at: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           anchor?: Json | null
           approval_id?: string | null
@@ -157,6 +135,7 @@ export type Database = {
           submitted_at: string
           submitted_by: string | null
         }
+        ComputedFields: never
         Insert: {
           ai_report?: Json | null
           case_id?: string | null
@@ -206,6 +185,7 @@ export type Database = {
           target_id: string | null
           target_table: string | null
         }
+        ComputedFields: never
         Insert: {
           action?: string | null
           actor_id?: string | null
@@ -241,6 +221,7 @@ export type Database = {
           starts_at: string | null
           title: string | null
         }
+        ComputedFields: never
         Insert: {
           case_id?: string | null
           created_at?: string
@@ -297,6 +278,7 @@ export type Database = {
           note: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           access_level?: string | null
           case_id?: string | null
@@ -338,17 +320,16 @@ export type Database = {
         Row: {
           assigned_at: string | null
           assigned_by: string | null
-          billing_rate: number | null
           case_id: string | null
           id: string
           is_lead: boolean | null
           role_on_case: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           assigned_at?: string | null
           assigned_by?: string | null
-          billing_rate?: number | null
           case_id?: string | null
           id?: string
           is_lead?: boolean | null
@@ -358,7 +339,6 @@ export type Database = {
         Update: {
           assigned_at?: string | null
           assigned_by?: string | null
-          billing_rate?: number | null
           case_id?: string | null
           id?: string
           is_lead?: boolean | null
@@ -391,6 +371,7 @@ export type Database = {
           id: string
           is_principal_only: boolean
         }
+        ComputedFields: never
         Insert: {
           author_id?: string | null
           body: string
@@ -439,6 +420,7 @@ export type Database = {
           status: Database["public"]["Enums"]["stage_status"] | null
           template_stage_id: string | null
         }
+        ComputedFields: never
         Insert: {
           assignee_id?: string | null
           case_id?: string | null
@@ -491,44 +473,33 @@ export type Database = {
           client_id: string | null
           closed_at: string | null
           closure_summary: string | null
-          contingency_percentage: number | null
           created_at: string
           created_by: string | null
           current_stage_id: string | null
-          default_hourly_rate: number | null
-          fee_structure: Database["public"]["Enums"]["fee_structure_type"]
-          flat_fee_amount: number | null
           health: Database["public"]["Enums"]["health_status"] | null
           id: string
           is_private: boolean
           opened_at: string | null
           retention_until: string | null
           status: Database["public"]["Enums"]["case_status"] | null
-          subscription_amount: number | null
-          subscription_period: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           case_ref?: string | null
           case_type?: string | null
           client_id?: string | null
           closed_at?: string | null
           closure_summary?: string | null
-          contingency_percentage?: number | null
           created_at?: string
           created_by?: string | null
           current_stage_id?: string | null
-          default_hourly_rate?: number | null
-          fee_structure?: Database["public"]["Enums"]["fee_structure_type"]
-          flat_fee_amount?: number | null
           health?: Database["public"]["Enums"]["health_status"] | null
           id?: string
           is_private?: boolean
           opened_at?: string | null
           retention_until?: string | null
           status?: Database["public"]["Enums"]["case_status"] | null
-          subscription_amount?: number | null
-          subscription_period?: string | null
           title: string
         }
         Update: {
@@ -537,21 +508,15 @@ export type Database = {
           client_id?: string | null
           closed_at?: string | null
           closure_summary?: string | null
-          contingency_percentage?: number | null
           created_at?: string
           created_by?: string | null
           current_stage_id?: string | null
-          default_hourly_rate?: number | null
-          fee_structure?: Database["public"]["Enums"]["fee_structure_type"]
-          flat_fee_amount?: number | null
           health?: Database["public"]["Enums"]["health_status"] | null
           id?: string
           is_private?: boolean
           opened_at?: string | null
           retention_until?: string | null
           status?: Database["public"]["Enums"]["case_status"] | null
-          subscription_amount?: number | null
-          subscription_period?: string | null
           title?: string
         }
         Relationships: [
@@ -575,8 +540,8 @@ export type Database = {
           id: string
           notes: string | null
           phone: string | null
-          user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           client_ref?: string | null
@@ -587,7 +552,6 @@ export type Database = {
           id?: string
           notes?: string | null
           phone?: string | null
-          user_id?: string | null
         }
         Update: {
           address?: string | null
@@ -599,7 +563,6 @@ export type Database = {
           id?: string
           notes?: string | null
           phone?: string | null
-          user_id?: string | null
         }
         Relationships: []
       }
@@ -610,6 +573,7 @@ export type Database = {
           id: string
           name: string | null
         }
+        ComputedFields: never
         Insert: {
           case_id?: string | null
           code?: string | null
@@ -641,6 +605,7 @@ export type Database = {
           shared_by: string | null
           shared_with: string
         }
+        ComputedFields: never
         Insert: {
           can_download?: boolean
           created_at?: string
@@ -677,6 +642,7 @@ export type Database = {
           id: string
           name: string | null
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -707,6 +673,7 @@ export type Database = {
           uploaded_by: string | null
           version_number: number | null
         }
+        ComputedFields: never
         Insert: {
           document_id?: string | null
           file_path?: string | null
@@ -735,52 +702,8 @@ export type Database = {
           },
         ]
       }
-      document_visibility_rules: {
-        Row: {
-          created_at: string
-          created_by: string | null
-          document_id: string
-          effect: string
-          id: string
-          role: Database["public"]["Enums"]["user_role"] | null
-          subject_type: string
-          user_id: string | null
-        }
-        Insert: {
-          created_at?: string
-          created_by?: string | null
-          document_id: string
-          effect: string
-          id?: string
-          role?: Database["public"]["Enums"]["user_role"] | null
-          subject_type: string
-          user_id?: string | null
-        }
-        Update: {
-          created_at?: string
-          created_by?: string | null
-          document_id?: string
-          effect?: string
-          id?: string
-          role?: Database["public"]["Enums"]["user_role"] | null
-          subject_type?: string
-          user_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "document_visibility_rules_document_id_fkey"
-            columns: ["document_id"]
-            isOneToOne: false
-            referencedRelation: "documents"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       documents: {
         Row: {
-          approval_status: string
-          approved_at: string | null
-          approved_by: string | null
           case_id: string | null
           created_at: string
           current_version: number | null
@@ -790,16 +713,11 @@ export type Database = {
           id: string
           is_archived: boolean | null
           is_locked: boolean | null
-          submitted_at: string | null
-          submitted_by: string | null
           title: string | null
           uploaded_by: string | null
-          visibility_mode: string
         }
+        ComputedFields: never
         Insert: {
-          approval_status?: string
-          approved_at?: string | null
-          approved_by?: string | null
           case_id?: string | null
           created_at?: string
           current_version?: number | null
@@ -809,16 +727,10 @@ export type Database = {
           id?: string
           is_archived?: boolean | null
           is_locked?: boolean | null
-          submitted_at?: string | null
-          submitted_by?: string | null
           title?: string | null
           uploaded_by?: string | null
-          visibility_mode?: string
         }
         Update: {
-          approval_status?: string
-          approved_at?: string | null
-          approved_by?: string | null
           case_id?: string | null
           created_at?: string
           current_version?: number | null
@@ -828,11 +740,8 @@ export type Database = {
           id?: string
           is_archived?: boolean | null
           is_locked?: boolean | null
-          submitted_at?: string | null
-          submitted_by?: string | null
           title?: string | null
           uploaded_by?: string | null
-          visibility_mode?: string
         }
         Relationships: [
           {
@@ -860,6 +769,7 @@ export type Database = {
           offsets: number[]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           channels?: string[]
           created_at?: string
@@ -886,6 +796,7 @@ export type Database = {
           offset_minutes: number | null
           sent: boolean | null
         }
+        ComputedFields: never
         Insert: {
           channel?: string | null
           event_id?: string | null
@@ -910,89 +821,13 @@ export type Database = {
           },
         ]
       }
-      expenses: {
-        Row: {
-          amount: number
-          case_id: string
-          created_at: string
-          created_by: string | null
-          description: string
-          expense_date: string
-          expense_type: Database["public"]["Enums"]["expense_type"]
-          id: string
-          incurred_by: string | null
-          invoice_id: string | null
-          receipt_path: string | null
-          status: Database["public"]["Enums"]["expense_status"]
-          updated_at: string
-        }
-        Insert: {
-          amount: number
-          case_id: string
-          created_at?: string
-          created_by?: string | null
-          description: string
-          expense_date?: string
-          expense_type?: Database["public"]["Enums"]["expense_type"]
-          id?: string
-          incurred_by?: string | null
-          invoice_id?: string | null
-          receipt_path?: string | null
-          status?: Database["public"]["Enums"]["expense_status"]
-          updated_at?: string
-        }
-        Update: {
-          amount?: number
-          case_id?: string
-          created_at?: string
-          created_by?: string | null
-          description?: string
-          expense_date?: string
-          expense_type?: Database["public"]["Enums"]["expense_type"]
-          id?: string
-          incurred_by?: string | null
-          invoice_id?: string | null
-          receipt_path?: string | null
-          status?: Database["public"]["Enums"]["expense_status"]
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "expenses_case_id_fkey"
-            columns: ["case_id"]
-            isOneToOne: false
-            referencedRelation: "cases"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "expenses_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "expenses_incurred_by_fkey"
-            columns: ["incurred_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "expenses_invoice_id_fkey"
-            columns: ["invoice_id"]
-            isOneToOne: false
-            referencedRelation: "invoices"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       firm_settings: {
         Row: {
           id: string
           key: string | null
           value: Json | null
         }
+        ComputedFields: never
         Insert: {
           id?: string
           key?: string | null
@@ -1005,190 +840,6 @@ export type Database = {
         }
         Relationships: []
       }
-      invoice_line_items: {
-        Row: {
-          amount: number
-          created_at: string
-          description: string
-          expense_id: string | null
-          id: string
-          invoice_id: string
-          quantity: number | null
-          rate: number | null
-          sort_order: number
-          source_type: string
-          time_entry_id: string | null
-        }
-        Insert: {
-          amount: number
-          created_at?: string
-          description: string
-          expense_id?: string | null
-          id?: string
-          invoice_id: string
-          quantity?: number | null
-          rate?: number | null
-          sort_order?: number
-          source_type: string
-          time_entry_id?: string | null
-        }
-        Update: {
-          amount?: number
-          created_at?: string
-          description?: string
-          expense_id?: string | null
-          id?: string
-          invoice_id?: string
-          quantity?: number | null
-          rate?: number | null
-          sort_order?: number
-          source_type?: string
-          time_entry_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "invoice_line_items_expense_id_fkey"
-            columns: ["expense_id"]
-            isOneToOne: false
-            referencedRelation: "expenses"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "invoice_line_items_invoice_id_fkey"
-            columns: ["invoice_id"]
-            isOneToOne: false
-            referencedRelation: "invoices"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "invoice_line_items_time_entry_id_fkey"
-            columns: ["time_entry_id"]
-            isOneToOne: false
-            referencedRelation: "time_entries"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      invoice_reminders: {
-        Row: {
-          channel: string
-          created_at: string
-          id: string
-          invoice_id: string
-          offset_days: number
-          sent: boolean
-          sent_at: string | null
-        }
-        Insert: {
-          channel?: string
-          created_at?: string
-          id?: string
-          invoice_id: string
-          offset_days: number
-          sent?: boolean
-          sent_at?: string | null
-        }
-        Update: {
-          channel?: string
-          created_at?: string
-          id?: string
-          invoice_id?: string
-          offset_days?: number
-          sent?: boolean
-          sent_at?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "invoice_reminders_invoice_id_fkey"
-            columns: ["invoice_id"]
-            isOneToOne: false
-            referencedRelation: "invoices"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      invoices: {
-        Row: {
-          amount_paid: number
-          case_id: string
-          client_id: string | null
-          created_at: string
-          created_by: string | null
-          due_date: string | null
-          fee_structure_snapshot: Database["public"]["Enums"]["fee_structure_type"]
-          id: string
-          invoice_number: string
-          issue_date: string | null
-          notes: string | null
-          sent_at: string | null
-          status: Database["public"]["Enums"]["invoice_status"]
-          subtotal: number
-          total: number
-          updated_at: string
-          voided_at: string | null
-        }
-        Insert: {
-          amount_paid?: number
-          case_id: string
-          client_id?: string | null
-          created_at?: string
-          created_by?: string | null
-          due_date?: string | null
-          fee_structure_snapshot: Database["public"]["Enums"]["fee_structure_type"]
-          id?: string
-          invoice_number: string
-          issue_date?: string | null
-          notes?: string | null
-          sent_at?: string | null
-          status?: Database["public"]["Enums"]["invoice_status"]
-          subtotal?: number
-          total?: number
-          updated_at?: string
-          voided_at?: string | null
-        }
-        Update: {
-          amount_paid?: number
-          case_id?: string
-          client_id?: string | null
-          created_at?: string
-          created_by?: string | null
-          due_date?: string | null
-          fee_structure_snapshot?: Database["public"]["Enums"]["fee_structure_type"]
-          id?: string
-          invoice_number?: string
-          issue_date?: string | null
-          notes?: string | null
-          sent_at?: string | null
-          status?: Database["public"]["Enums"]["invoice_status"]
-          subtotal?: number
-          total?: number
-          updated_at?: string
-          voided_at?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "invoices_case_id_fkey"
-            columns: ["case_id"]
-            isOneToOne: false
-            referencedRelation: "cases"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "invoices_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "invoices_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       login_attempts: {
         Row: {
           email: string
@@ -1197,6 +848,7 @@ export type Database = {
           locked_until: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           email: string
           failed_count?: number
@@ -1224,6 +876,7 @@ export type Database = {
           type: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -1254,59 +907,10 @@ export type Database = {
           },
         ]
       }
-      payments: {
-        Row: {
-          amount: number
-          created_at: string
-          id: string
-          invoice_id: string
-          method: string
-          note: string | null
-          paid_at: string
-          recorded_by: string | null
-        }
-        Insert: {
-          amount: number
-          created_at?: string
-          id?: string
-          invoice_id: string
-          method: string
-          note?: string | null
-          paid_at?: string
-          recorded_by?: string | null
-        }
-        Update: {
-          amount?: number
-          created_at?: string
-          id?: string
-          invoice_id?: string
-          method?: string
-          note?: string | null
-          paid_at?: string
-          recorded_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "payments_invoice_id_fkey"
-            columns: ["invoice_id"]
-            isOneToOne: false
-            referencedRelation: "invoices"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "payments_recorded_by_fkey"
-            columns: ["recorded_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       profiles: {
         Row: {
           created_at: string
           created_by: string | null
-          default_hourly_rate: number | null
           full_name: string | null
           id: string
           is_active: boolean | null
@@ -1314,10 +918,10 @@ export type Database = {
           role: Database["public"]["Enums"]["user_role"]
           two_factor_enabled: boolean | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
-          default_hourly_rate?: number | null
           full_name?: string | null
           id: string
           is_active?: boolean | null
@@ -1328,7 +932,6 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
-          default_hourly_rate?: number | null
           full_name?: string | null
           id?: string
           is_active?: boolean | null
@@ -1347,6 +950,7 @@ export type Database = {
           payload: Json | null
           report_type: string | null
         }
+        ComputedFields: never
         Insert: {
           generated_at?: string
           id?: string
@@ -1372,6 +976,7 @@ export type Database = {
           label: string | null
           task_id: string | null
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           id?: string
@@ -1411,6 +1016,7 @@ export type Database = {
           status: Database["public"]["Enums"]["task_status"] | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           assignee_id?: string | null
           case_id?: string | null
@@ -1460,89 +1066,6 @@ export type Database = {
           },
         ]
       }
-      time_entries: {
-        Row: {
-          case_id: string
-          code: string | null
-          created_at: string
-          created_by: string | null
-          description: string
-          duration_minutes: number | null
-          entry_date: string
-          id: string
-          invoice_id: string | null
-          is_billable: boolean
-          rate: number | null
-          status: Database["public"]["Enums"]["time_entry_status"]
-          timekeeper_id: string | null
-          timer_started_at: string | null
-          updated_at: string
-        }
-        Insert: {
-          case_id: string
-          code?: string | null
-          created_at?: string
-          created_by?: string | null
-          description: string
-          duration_minutes?: number | null
-          entry_date?: string
-          id?: string
-          invoice_id?: string | null
-          is_billable?: boolean
-          rate?: number | null
-          status?: Database["public"]["Enums"]["time_entry_status"]
-          timekeeper_id?: string | null
-          timer_started_at?: string | null
-          updated_at?: string
-        }
-        Update: {
-          case_id?: string
-          code?: string | null
-          created_at?: string
-          created_by?: string | null
-          description?: string
-          duration_minutes?: number | null
-          entry_date?: string
-          id?: string
-          invoice_id?: string | null
-          is_billable?: boolean
-          rate?: number | null
-          status?: Database["public"]["Enums"]["time_entry_status"]
-          timekeeper_id?: string | null
-          timer_started_at?: string | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "time_entries_case_id_fkey"
-            columns: ["case_id"]
-            isOneToOne: false
-            referencedRelation: "cases"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "time_entries_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "time_entries_invoice_id_fkey"
-            columns: ["invoice_id"]
-            isOneToOne: false
-            referencedRelation: "invoices"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "time_entries_timekeeper_id_fkey"
-            columns: ["timekeeper_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       workflow_template_stages: {
         Row: {
           deadline_days: number | null
@@ -1553,6 +1076,7 @@ export type Database = {
           sequence_order: number | null
           template_id: string | null
         }
+        ComputedFields: never
         Insert: {
           deadline_days?: number | null
           expected_output?: string | null
@@ -1591,6 +1115,7 @@ export type Database = {
           is_active: boolean | null
           name: string | null
         }
+        ComputedFields: never
         Insert: {
           case_type?: string | null
           created_at?: string
@@ -1616,10 +1141,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      approve_document: {
-        Args: { _document_id: string; _note?: string }
-        Returns: Json
-      }
       can_access_folder: {
         Args: { _case_id: string; _folder_code: string }
         Returns: boolean
@@ -1627,14 +1148,9 @@ export type Database = {
       can_read_case: { Args: { _case_id: string }; Returns: boolean }
       can_read_document: { Args: { _doc_id: string }; Returns: boolean }
       case_override_level: { Args: { _case_id: string }; Returns: string }
-      current_client_id: { Args: never; Returns: string }
       current_role: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["user_role"]
-      }
-      document_visibility_allows: {
-        Args: { _doc_id: string }
-        Returns: boolean
       }
       effective_case_access: { Args: { _case_id: string }; Returns: string }
       effective_case_access_for: {
@@ -1646,11 +1162,6 @@ export type Database = {
           role_default: string
         }[]
       }
-      escalate_overdue_stages: { Args: never; Returns: undefined }
-      folder_has_allowlisted_document: {
-        Args: { _folder_id: string }
-        Returns: boolean
-      }
       folder_scope_for_case: { Args: { _case_id: string }; Returns: string }
       has_role: {
         Args: {
@@ -1660,102 +1171,21 @@ export type Database = {
         Returns: boolean
       }
       is_active_staff: { Args: { _user_id: string }; Returns: boolean }
-      is_active_user: { Args: never; Returns: boolean }
+      is_active_user: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_assigned_to_case: { Args: { _case_id: string }; Returns: boolean }
-      mark_overdue_invoices: { Args: never; Returns: undefined }
-      next_case_ref: { Args: never; Returns: string }
-      next_client_ref: { Args: never; Returns: string }
-      next_invoice_number: { Args: never; Returns: string }
+      next_case_ref: { Args: Record<PropertyKey, never>; Returns: string }
+      next_client_ref: { Args: Record<PropertyKey, never>; Returns: string }
       role_can_read_folder: { Args: { _code: string }; Returns: boolean }
       role_can_write_folder: { Args: { _code: string }; Returns: boolean }
-      send_invoice: {
-        Args: { _invoice_id: string }
-        Returns: {
-          amount_paid: number
-          case_id: string
-          client_id: string | null
-          created_at: string
-          created_by: string | null
-          due_date: string | null
-          fee_structure_snapshot: Database["public"]["Enums"]["fee_structure_type"]
-          id: string
-          invoice_number: string
-          issue_date: string | null
-          notes: string | null
-          sent_at: string | null
-          status: Database["public"]["Enums"]["invoice_status"]
-          subtotal: number
-          total: number
-          updated_at: string
-          voided_at: string | null
-        }
-        SetofOptions: {
-          from: "*"
-          to: "invoices"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
-      staff_lost_case_access: {
-        Args: { _case_id: string; _user_id: string }
-        Returns: boolean
-      }
       stage_assigned_to_user: { Args: { _case_id: string }; Returns: number }
-      submit_document_for_approval: {
-        Args: { _document_id: string; _note?: string }
-        Returns: Json
-      }
-      trigger_escalate_overdue_stages: { Args: never; Returns: undefined }
-      trigger_process_invoice_reminders: { Args: never; Returns: undefined }
-      trigger_process_reminders: { Args: never; Returns: undefined }
-      trigger_send_morning_digest: { Args: never; Returns: undefined }
-      void_invoice: {
-        Args: { _invoice_id: string; _reason?: string }
-        Returns: {
-          amount_paid: number
-          case_id: string
-          client_id: string | null
-          created_at: string
-          created_by: string | null
-          due_date: string | null
-          fee_structure_snapshot: Database["public"]["Enums"]["fee_structure_type"]
-          id: string
-          invoice_number: string
-          issue_date: string | null
-          notes: string | null
-          sent_at: string | null
-          status: Database["public"]["Enums"]["invoice_status"]
-          subtotal: number
-          total: number
-          updated_at: string
-          voided_at: string | null
-        }
-        SetofOptions: {
-          from: "*"
-          to: "invoices"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
     }
     Enums: {
       approval_status: "pending" | "approved" | "returned" | "locked"
       case_status: "intake" | "active" | "on_hold" | "closed"
-      expense_status: "unbilled" | "billed" | "written_off"
-      expense_type: "hard_cost" | "soft_cost"
-      fee_structure_type: "hourly" | "flat" | "contingency" | "subscription"
       health_status: "on_track" | "at_risk" | "overdue"
-      invoice_status:
-        | "draft"
-        | "sent"
-        | "partially_paid"
-        | "paid"
-        | "overdue"
-        | "void"
       priority: "low" | "medium" | "high"
       stage_status: "pending" | "active" | "complete" | "returned"
       task_status: "todo" | "in_progress" | "in_review" | "done"
-      time_entry_status: "unbilled" | "billed" | "written_off"
       user_role:
         | "super_admin"
         | "admin"
@@ -1778,12 +1208,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1807,11 +1237,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1832,11 +1262,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1857,11 +1287,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1874,11 +1304,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1888,29 +1318,14 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {
       approval_status: ["pending", "approved", "returned", "locked"],
       case_status: ["intake", "active", "on_hold", "closed"],
-      expense_status: ["unbilled", "billed", "written_off"],
-      expense_type: ["hard_cost", "soft_cost"],
-      fee_structure_type: ["hourly", "flat", "contingency", "subscription"],
       health_status: ["on_track", "at_risk", "overdue"],
-      invoice_status: [
-        "draft",
-        "sent",
-        "partially_paid",
-        "paid",
-        "overdue",
-        "void",
-      ],
       priority: ["low", "medium", "high"],
       stage_status: ["pending", "active", "complete", "returned"],
       task_status: ["todo", "in_progress", "in_review", "done"],
-      time_entry_status: ["unbilled", "billed", "written_off"],
       user_role: [
         "super_admin",
         "admin",
