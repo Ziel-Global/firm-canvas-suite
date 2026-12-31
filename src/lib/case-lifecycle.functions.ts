@@ -3,6 +3,14 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const CASE_STATUSES = ["intake", "active", "on_hold", "closed"] as const;
+
+/** Client-facing wording for a status, used in portal notifications. */
+const STATUS_LABELS: Record<(typeof CASE_STATUSES)[number], string> = {
+  intake: "In intake",
+  active: "Active",
+  on_hold: "On hold",
+  closed: "Closed",
+};
 type CaseStatus = (typeof CASE_STATUSES)[number];
 
 /** Ensure the caller is an active super_admin or admin; throws otherwise. */
@@ -52,11 +60,55 @@ export const changeCaseStatus = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     await assertSuperAdmin(supabase, userId);
 
+    const { data: before, error: beforeError } = await supabase
+      .from("cases")
+      .select("id, title, case_ref, status, client_id")
+      .eq("id", data.caseId)
+      .maybeSingle();
+    if (beforeError) throw new Error(beforeError.message);
+    if (!before) throw new Error("That matter no longer exists.");
+    if (before.status === data.status) return { ok: true };
+
     const { error } = await supabase
       .from("cases")
       .update({ status: data.status })
       .eq("id", data.caseId);
     if (error) throw new Error(error.message);
+
+    const { supabaseAdmin } = await import(
+      "@/integrations/supabase/client.server"
+    );
+
+    await supabaseAdmin.from("activity_log").insert({
+      case_id: data.caseId,
+      actor_id: userId,
+      action: "case_status_changed",
+      detail: { from: before.status, to: data.status },
+    });
+
+    // Mirror the change into the client portal, so the client sees it without
+    // being told. Only clients with a linked portal login can be notified.
+    if (before.client_id) {
+      const { data: client, error: clientError } = await supabaseAdmin
+        .from("clients")
+        .select("user_id")
+        .eq("id", before.client_id)
+        .maybeSingle();
+      if (clientError) throw new Error(clientError.message);
+
+      if (client?.user_id) {
+        const matter = before.case_ref
+          ? `${before.title} (${before.case_ref})`
+          : before.title;
+        await supabaseAdmin.from("notifications").insert({
+          user_id: client.user_id,
+          type: "case_status_changed",
+          title: "Matter status updated",
+          body: `Your matter ${matter} is now ${STATUS_LABELS[data.status]}.`,
+          link: "/",
+        });
+      }
+    }
 
     return { ok: true };
   });

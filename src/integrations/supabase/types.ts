@@ -540,6 +540,7 @@ export type Database = {
           id: string
           notes: string | null
           phone: string | null
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -552,6 +553,7 @@ export type Database = {
           id?: string
           notes?: string | null
           phone?: string | null
+          user_id?: string | null
         }
         Update: {
           address?: string | null
@@ -563,6 +565,7 @@ export type Database = {
           id?: string
           notes?: string | null
           phone?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }
