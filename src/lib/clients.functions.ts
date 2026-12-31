@@ -41,7 +41,7 @@ async function assertClientEmailAvailable(
 
 export interface ClientRow {
   id: string;
-  client_ref: string;
+  client_ref: string | null;
   full_name: string;
   active_case_count: number;
   last_contact_at: string | null;
@@ -118,7 +118,7 @@ export const listClients = createServerFn({ method: "GET" })
 
     return clients.map((c) => ({
       id: c.id,
-      client_ref: c.client_ref as string,
+      client_ref: (c.client_ref as string | null) ?? null,
       full_name: c.full_name as string,
       active_case_count: activeCount.get(c.id) ?? 0,
       last_contact_at: lastContact.get(c.id) ?? null,

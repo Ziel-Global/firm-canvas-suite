@@ -99,7 +99,7 @@ function ClientsPage() {
       return (
         q === "" ||
         c.full_name.toLowerCase().includes(q) ||
-        c.client_ref.toLowerCase().includes(q)
+        (c.client_ref ?? "").toLowerCase().includes(q)
       );
     });
     const sorted = [...list];
@@ -308,7 +308,7 @@ function ClientsPage() {
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                         <span className="inline-flex items-center gap-1.5">
                           <Hash className="size-3 shrink-0" />
-                          <span className="tabular-nums">{c.client_ref}</span>
+                          <span className="tabular-nums">{c.client_ref ?? "—"}</span>
                         </span>
                         <span className="inline-flex items-center gap-1.5">
                           <Clock className="size-3 shrink-0" />

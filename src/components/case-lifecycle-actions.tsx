@@ -159,7 +159,7 @@ export function CaseLifecycleActions({
               </SelectTrigger>
               <SelectContent>
                 {STATUS_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>
+                  <SelectItem key={o} value={o}>
                     {t((`cases.status.${o === "on_hold" ? "onHold" : o}`) as TranslationKey)}
                   </SelectItem>
                 ))}
