@@ -21,6 +21,30 @@ import {
   Sparkles,
 } from "lucide-react";
 
+const STORAGE_KEY_PREFIX = "verdio-demo-welcome-seen:";
+
+/**
+ * Supabase re-emits SIGNED_IN whenever it recovers or refreshes a session, so
+ * the auth event alone fires on every reload. Remember per user that the
+ * welcome has been shown, so it only ever opens on the first visit.
+ */
+function hasSeenWelcome(userId: string) {
+  try {
+    return localStorage.getItem(STORAGE_KEY_PREFIX + userId) === "1";
+  } catch {
+    /* ignore */
+    return false;
+  }
+}
+
+function markWelcomeSeen(userId: string) {
+  try {
+    localStorage.setItem(STORAGE_KEY_PREFIX + userId, "1");
+  } catch {
+    /* ignore */
+  }
+}
+
 export function DemoWelcomeDialog() {
   const { user, profile, loading } = useAuth();
   const { t } = useLocale();
@@ -42,7 +66,10 @@ export function DemoWelcomeDialog() {
   useEffect(() => {
     if (!pendingUserId || loading || user?.id !== pendingUserId || !profile) return;
     setPendingUserId(null);
-    if (profile.role !== "client" && profile.is_active) setOpen(true);
+    if (profile.role === "client" || !profile.is_active) return;
+    if (hasSeenWelcome(pendingUserId)) return;
+    markWelcomeSeen(pendingUserId);
+    setOpen(true);
   }, [pendingUserId, loading, user?.id, profile]);
 
   return (
