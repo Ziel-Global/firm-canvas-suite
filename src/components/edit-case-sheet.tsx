@@ -202,6 +202,7 @@ export function EditCaseSheet({
             <div className="space-y-2">
               <Label>Client *</Label>
               <Popover
+                modal
                 open={clientPopoverOpen}
                 onOpenChange={setClientPopoverOpen}
               >
@@ -227,7 +228,7 @@ export function EditCaseSheet({
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent
-                  className="w-[--radix-popover-trigger-width] p-0"
+                  className="w-(--radix-popover-trigger-width) p-0"
                   align="start"
                 >
                   <Command>
@@ -290,7 +291,7 @@ export function EditCaseSheet({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="start"
-                  className="w-[--radix-dropdown-menu-trigger-width]"
+                  className="w-(--radix-dropdown-menu-trigger-width)"
                 >
                   {CASE_TYPES.map((t) => (
                     <DropdownMenuItem

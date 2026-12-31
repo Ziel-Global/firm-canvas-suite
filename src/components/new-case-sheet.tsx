@@ -178,7 +178,7 @@ export function NewCaseSheet({ open, onOpenChange }: NewCaseSheetProps) {
 
             <div className="space-y-2">
               <Label>{t("caseDetail.client")} *</Label>
-              <Popover open={clientPopoverOpen} onOpenChange={setClientPopoverOpen}>
+              <Popover modal open={clientPopoverOpen} onOpenChange={setClientPopoverOpen}>
                 <PopoverTrigger asChild>
                   <Button
                     type="button"
@@ -198,7 +198,7 @@ export function NewCaseSheet({ open, onOpenChange }: NewCaseSheetProps) {
                     <ChevronsUpDown className="size-4 opacity-50" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
                   <Command>
                     <CommandInput placeholder={t("caseDetail.searchClients")} />
                     <CommandList>
